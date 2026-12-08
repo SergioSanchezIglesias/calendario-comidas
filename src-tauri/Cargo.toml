@@ -3,8 +3,8 @@ name = "calendario-comidas"
 version = "0.1.0"
 description = "Meal planning desktop app"
 authors = []
-license = ""
-repository = ""
+license = "MIT"
+repository = "https://github.com/SergioSanchezIglesias/calendario-comidas"
 edition = "2024"
 rust-version = "1.94"
 

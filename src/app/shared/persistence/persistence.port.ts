@@ -4,7 +4,9 @@ export type StorageEngine = 'sqlite' | 'browser';
 /**
  * Persistence port. Adapters hide every Tauri/browser API behind this contract,
  * so the rest of the app never knows where data is stored.
- * Domain repositories (ingredients, dishes...) are added per feature on top of it.
+ * Each feature defines its own repository port (e.g. `IngredientRepository`) with a SQLite and a
+ * browser implementation, selected with the same `IS_TAURI` factory. From F1 on, `SqlitePersistence`
+ * keeps the `Database` handle and shares it only with the SQLite repositories.
  */
 export abstract class Persistence {
   abstract readonly engine: StorageEngine;
