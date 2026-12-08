@@ -1,0 +1,56 @@
+.ingredients {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.ingredients__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+.ingredients__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #b00020;
+}
+
+.ingredients__list {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ingredients__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #ddd;
+}
+
+.ingredients__name {
+  flex: 1;
+}
+
+.ingredients__unit {
+  color: #555;
+}
+
+.ingredients__row > .ingredients__form {
+  flex: 1;
+}
+
+.ingredients__dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}

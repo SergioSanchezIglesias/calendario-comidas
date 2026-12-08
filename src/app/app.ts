@@ -1,9 +1,37 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet],
   selector: 'app-root',
-  template: '<router-outlet />',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <nav class="nav" aria-label="Principal">
+      <a
+        routerLink="/"
+        routerLinkActive="nav__link--active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: true }"
+        >Inicio</a
+      >
+      <a routerLink="/ingredientes" routerLinkActive="nav__link--active" ariaCurrentWhenActive="page"
+        >Ingredientes</a
+      >
+    </nav>
+    <router-outlet />
+  `,
+  styles: `
+    .nav {
+      display: flex;
+      gap: 1rem;
+      max-width: 48rem;
+      margin: 0 auto;
+      padding: 1rem 2rem 0;
+    }
+
+    .nav__link--active {
+      font-weight: bold;
+    }
+  `,
 })
 export class App {}

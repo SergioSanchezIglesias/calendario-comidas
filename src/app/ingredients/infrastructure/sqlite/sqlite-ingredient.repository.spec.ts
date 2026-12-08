@@ -1,0 +1,98 @@
+import { IngredientDatabase, SqliteIngredientRepository } from './sqlite-ingredient.repository';
+
+interface Call {
+  method: 'select' | 'execute';
+  query: string;
+  bindValues?: unknown[];
+}
+
+/** Records every statement and answers `select` with the given rows. */
+class FakeDatabase {
+  readonly calls: Call[] = [];
+  constructor(private readonly rows: unknown[] = []) {}
+
+  async select<T>(query: string, bindValues?: unknown[]): Promise<T> {
+    this.calls.push({ method: 'select', query, bindValues });
+    return this.rows as T;
+  }
+
+  async execute(query: string, bindValues?: unknown[]) {
+    this.calls.push({ method: 'execute', query, bindValues });
+    return { rowsAffected: 1, lastInsertId: 0 };
+  }
+}
+
+function repositoryWith(database: FakeDatabase): SqliteIngredientRepository {
+  return new SqliteIngredientRepository(() => database as IngredientDatabase);
+}
+
+describe('SqliteIngredientRepository', () => {
+  it('maps the rows of the ingredients table to ingredients', async () => {
+    const database = new FakeDatabase([
+      { id: 'sugar', name: 'Azúcar', unit_type: 'mass' },
+      { id: 'milk', name: 'Leche', unit_type: 'volume' },
+    ]);
+
+    const ingredients = await repositoryWith(database).list();
+
+    expect(ingredients).toEqual([
+      { id: 'sugar', name: 'Azúcar', unitType: 'mass' },
+      { id: 'milk', name: 'Leche', unitType: 'volume' },
+    ]);
+    expect(database.calls).toEqual([
+      { method: 'select', query: 'SELECT id, name, unit_type FROM ingredients', bindValues: undefined },
+    ]);
+  });
+
+  it('inserts the name as typed together with its comparison key', async () => {
+    const database = new FakeDatabase();
+
+    await repositoryWith(database).create({ id: 'sugar', name: 'Azúcar Moreno', unitType: 'mass' });
+
+    expect(database.calls).toEqual([
+      {
+        method: 'execute',
+        query: 'INSERT INTO ingredients (id, name, name_key, unit_type) VALUES ($1, $2, $3, $4)',
+        bindValues: ['sugar', 'Azúcar Moreno', 'azucar moreno', 'mass'],
+      },
+    ]);
+  });
+
+  it('updates name, comparison key and unit type by id', async () => {
+    const database = new FakeDatabase();
+
+    await repositoryWith(database).update({ id: 'sugar', name: 'Panela', unitType: 'unit' });
+
+    expect(database.calls).toEqual([
+      {
+        method: 'execute',
+        query: 'UPDATE ingredients SET name = $1, name_key = $2, unit_type = $3 WHERE id = $4',
+        bindValues: ['Panela', 'panela', 'unit', 'sugar'],
+      },
+    ]);
+  });
+
+  it('deletes by id', async () => {
+    const database = new FakeDatabase();
+
+    await repositoryWith(database).delete('sugar');
+
+    expect(database.calls).toEqual([
+      { method: 'execute', query: 'DELETE FROM ingredients WHERE id = $1', bindValues: ['sugar'] },
+    ]);
+  });
+
+  it('asks for the database on each call, not when it is constructed', async () => {
+    let opened = false;
+    const database = new FakeDatabase();
+    const repository = new SqliteIngredientRepository(() => {
+      if (!opened) throw new Error('not open');
+      return database as IngredientDatabase;
+    });
+
+    await expect(repository.list()).rejects.toThrow('not open');
+    opened = true;
+
+    await expect(repository.list()).resolves.toEqual([]);
+  });
+});

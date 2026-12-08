@@ -20,9 +20,11 @@ export const IS_TAURI = new InjectionToken<() => boolean>('IS_TAURI', {
 /** Registers the persistence adapter for the current runtime and initializes it at startup. */
 export function providePersistence(): EnvironmentProviders {
   return makeEnvironmentProviders([
+    // Own token so SQLite repositories can reach the database handle; only created inside Tauri.
+    { provide: SqlitePersistence, useFactory: () => new SqlitePersistence() },
     {
       provide: Persistence,
-      useFactory: () => (inject(IS_TAURI)() ? new SqlitePersistence() : new BrowserPersistence()),
+      useFactory: () => (inject(IS_TAURI)() ? inject(SqlitePersistence) : new BrowserPersistence()),
     },
     PersistenceStatus,
     provideAppInitializer(() => inject(PersistenceStatus).initialize()),
