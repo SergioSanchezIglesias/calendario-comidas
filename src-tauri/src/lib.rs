@@ -1,4 +1,4 @@
-use tauri_plugin_sql::Migration;
+use tauri_plugin_sql::{Migration, MigrationKind};
 
 /// SQLite connection string shared with the frontend (`Database.load`).
 const DATABASE_URL: &str = "sqlite:calendario.db";
@@ -6,7 +6,18 @@ const DATABASE_URL: &str = "sqlite:calendario.db";
 /// Schema migrations, applied in order by `tauri-plugin-sql` when the database is loaded.
 /// Each feature appends its own migrations here; never edit a migration once released.
 fn migrations() -> Vec<Migration> {
-  vec![]
+  vec![Migration {
+    version: 1,
+    description: "create_ingredients",
+    // `name_key` is the comparison key built by the frontend (lower-cased, without accents).
+    sql: "CREATE TABLE ingredients (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL UNIQUE,
+        unit_type TEXT NOT NULL CHECK (unit_type IN ('mass','volume','unit'))
+      );",
+    kind: MigrationKind::Up,
+  }]
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

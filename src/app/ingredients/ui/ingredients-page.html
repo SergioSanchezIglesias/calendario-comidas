@@ -1,0 +1,79 @@
+<main class="ingredients">
+  <h1>Ingredientes</h1>
+
+  @if (catalog.error(); as error) {
+    <p class="ingredients__error" role="alert" data-testid="ingredients-error">{{ error }}</p>
+  }
+
+  <form
+    class="ingredients__form"
+    aria-label="Nuevo ingrediente"
+    [formGroup]="createForm"
+    (ngSubmit)="add()"
+  >
+    <label>
+      Nombre
+      <input type="text" formControlName="name" autocomplete="off" />
+    </label>
+    <label>
+      Tipo de unidad
+      <select formControlName="unitType">
+        @for (unitType of unitTypes; track unitType) {
+          <option [value]="unitType">{{ unitTypeLabels[unitType] }}</option>
+        }
+      </select>
+    </label>
+    <button type="submit">Añadir</button>
+    @if (nameError(createForm); as message) {
+      <p class="ingredients__error" role="alert" data-testid="name-error">{{ message }}</p>
+    }
+  </form>
+
+  @if (catalog.ingredients().length === 0) {
+    <p data-testid="ingredients-empty">Todavía no hay ingredientes.</p>
+  } @else {
+    <ul class="ingredients__list">
+      @for (ingredient of catalog.ingredients(); track ingredient.id) {
+        <li class="ingredients__row" data-testid="ingredient-row">
+          @if (editingId() === ingredient.id) {
+            <form
+              class="ingredients__form"
+              [attr.aria-label]="'Editar ' + ingredient.name"
+              [formGroup]="editForm"
+              (ngSubmit)="saveEdit(ingredient.id)"
+            >
+              <input type="text" formControlName="name" aria-label="Nombre" autocomplete="off" />
+              <select formControlName="unitType" aria-label="Tipo de unidad">
+                @for (unitType of unitTypes; track unitType) {
+                  <option [value]="unitType">{{ unitTypeLabels[unitType] }}</option>
+                }
+              </select>
+              <button type="submit">Guardar</button>
+              <button type="button" (click)="cancelEdit()">Cancelar</button>
+              @if (nameError(editForm); as message) {
+                <p class="ingredients__error" role="alert" data-testid="name-error">{{ message }}</p>
+              }
+            </form>
+          } @else {
+            <span class="ingredients__name" data-testid="ingredient-name">{{ ingredient.name }}</span>
+            <span class="ingredients__unit" data-testid="ingredient-unit">{{
+              unitTypeLabels[ingredient.unitType]
+            }}</span>
+            <button type="button" (click)="startEdit(ingredient)">Editar</button>
+            <button type="button" (click)="askDelete(ingredient)">Eliminar</button>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <dialog #confirmDialog class="ingredients__dialog" (close)="closeDeleteDialog()">
+    @if (pendingDelete(); as ingredient) {
+      <p>¿Eliminar «{{ ingredient.name }}»?</p>
+      <div class="ingredients__dialog-actions">
+        <button type="button" (click)="confirmDelete(ingredient)">Eliminar</button>
+        <button type="button" (click)="closeDeleteDialog()">Cancelar</button>
+      </div>
+    }
+  </dialog>
+</main>
