@@ -96,7 +96,12 @@ test('lands on the calendar, with the navigation and the storage engine in the s
   await expect(page).toHaveURL(/\/calendario$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diciembre 2026');
   await expect(nav(page)).toContainText('Calendario de Comidas');
-  await expect(nav(page).getByRole('link')).toHaveText(['Calendario', 'Platos', 'Ingredientes']);
+  await expect(nav(page).getByRole('link')).toHaveText([
+    'Calendario',
+    'Lista de la compra',
+    'Platos',
+    'Ingredientes',
+  ]);
   await expect(nav(page).getByRole('link', { name: 'Calendario' })).toHaveAttribute(
     'aria-current',
     'page',

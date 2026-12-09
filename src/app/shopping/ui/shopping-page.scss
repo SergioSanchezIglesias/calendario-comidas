@@ -1,0 +1,200 @@
+// Layout of the page; colors, radius and controls come from the global tokens and base styles.
+.shopping__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cc-space-2) var(--cc-space-4);
+}
+
+.shopping__range-title {
+  color: var(--cc-muted);
+  font-weight: 600;
+}
+
+.shopping__range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--cc-space-4);
+  padding: var(--cc-space-4) var(--cc-space-5);
+}
+
+.shopping__dates,
+.shopping__presets,
+.shopping__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cc-space-2) var(--cc-space-3);
+}
+
+.shopping__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-1);
+}
+
+// The native date input and the fallback textarea get the look of the other controls.
+.shopping__field input,
+.shopping__text {
+  border: 1px solid var(--cc-line-strong);
+  border-radius: var(--cc-radius-control);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font: inherit;
+  font-size: var(--cc-text-md);
+
+  &:hover {
+    border-color: var(--cc-muted);
+  }
+
+  &:focus-visible {
+    border-color: var(--cc-brand);
+    outline-offset: 0;
+  }
+}
+
+.shopping__field input {
+  min-height: 36px;
+  padding: 0 var(--cc-space-3);
+}
+
+.shopping__list {
+  padding: var(--cc-space-4) var(--cc-space-5);
+}
+
+.shopping__toolbar {
+  padding-bottom: var(--cc-space-3);
+  border-bottom: 1px solid var(--cc-line);
+}
+
+.shopping__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shopping__line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 6.5rem auto 7rem;
+  align-items: center;
+  gap: var(--cc-space-1) var(--cc-space-4);
+  padding: var(--cc-space-3) 0;
+
+  & + & {
+    border-top: 1px solid var(--cc-line);
+  }
+}
+
+.shopping__check {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--cc-brand-strong);
+  cursor: pointer;
+}
+
+.shopping__what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shopping__name {
+  font-weight: 700;
+}
+
+.shopping__sources {
+  overflow: hidden;
+  color: var(--cc-muted);
+  font-size: var(--cc-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shopping__total {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.shopping__buy {
+  display: flex;
+  gap: var(--cc-space-2);
+
+  // Same width for every unit, so the quantities line up from row to row.
+  select {
+    width: 4.75rem;
+  }
+}
+
+.shopping__quantity {
+  width: 6rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  &[aria-invalid='true'] {
+    border-color: var(--cc-danger);
+  }
+}
+
+.shopping__reset {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.shopping__problem {
+  grid-column: 2 / -1;
+  text-align: right;
+}
+
+// An unchecked line is already at home: it keeps its values, but steps back.
+.shopping__line--muted {
+  .shopping__what,
+  .shopping__total,
+  .shopping__buy,
+  .shopping__reset {
+    opacity: 0.5;
+  }
+
+  .shopping__name {
+    font-weight: 600;
+    text-decoration: line-through;
+  }
+}
+
+.shopping__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cc-space-3) var(--cc-space-4);
+}
+
+.shopping__counter {
+  margin-right: auto;
+  color: var(--cc-muted);
+  font-weight: 600;
+}
+
+.shopping__copied {
+  color: var(--cc-olive);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+}
+
+.shopping__fallback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+  padding: var(--cc-space-4) var(--cc-space-5);
+  color: var(--cc-muted);
+  font-size: var(--cc-text-sm);
+}
+
+.shopping__text {
+  width: 100%;
+  padding: var(--cc-space-3);
+  resize: vertical;
+}
