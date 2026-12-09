@@ -30,6 +30,21 @@ fn migrations() -> Vec<Migration> {
         ingredients TEXT NOT NULL CHECK (json_valid(ingredients))
       );",
     kind: MigrationKind::Up,
+  }, Migration {
+    version: 3,
+    description: "create_planned_meals",
+    // `date` is a local calendar day, 'YYYY-MM-DD'. A day holds a dish at most once.
+    // `dish_id` has no foreign key: the app unplans a dish before deleting it, and the calendar
+    // ignores meals whose dish no longer exists.
+    sql: "CREATE TABLE planned_meals (
+        id TEXT PRIMARY KEY NOT NULL,
+        date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+        dish_id TEXT NOT NULL,
+        position INTEGER NOT NULL,
+        UNIQUE (date, dish_id)
+      );
+      CREATE INDEX planned_meals_dish_id ON planned_meals (dish_id);",
+    kind: MigrationKind::Up,
   }]
 }
 

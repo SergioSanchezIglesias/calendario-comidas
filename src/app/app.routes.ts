@@ -1,10 +1,11 @@
 import { Routes } from '@angular/router';
+import { CalendarPage } from './calendar/ui/calendar-page';
 import { DishesPage } from './dishes/ui/dishes-page';
-import { Home } from './home/home';
 import { IngredientsPage } from './ingredients/ui/ingredients-page';
 
 export const routes: Routes = [
-  { path: '', component: Home },
-  { path: 'ingredientes', component: IngredientsPage },
+  { path: '', pathMatch: 'full', redirectTo: 'calendario' },
+  { path: 'calendario', component: CalendarPage },
   { path: 'platos', component: DishesPage },
+  { path: 'ingredientes', component: IngredientsPage },
 ];

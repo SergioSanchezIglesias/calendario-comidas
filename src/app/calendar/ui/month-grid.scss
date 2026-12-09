@@ -1,0 +1,156 @@
+:host {
+  display: block;
+}
+
+.month-grid {
+  overflow: hidden;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-surface);
+  box-shadow: var(--cc-shadow-card);
+}
+
+.month-grid__weekdays,
+.month-grid__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.month-grid__weekday {
+  padding: var(--cc-space-2) var(--cc-space-3);
+  color: var(--cc-muted);
+  font-size: var(--cc-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.month-grid__day,
+.month-grid__blank {
+  // The container may give the days more room; this is the size that fits about three meals.
+  min-height: var(--month-grid-day-min-height, 104px);
+  border-top: 1px solid var(--cc-line);
+  border-left: 1px solid var(--cc-line);
+
+  &:first-child {
+    border-left: 0;
+  }
+}
+
+.month-grid__blank {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    var(--cc-surface-sunken) 7px 8px
+  );
+}
+
+.month-grid__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-1);
+  padding: 6px;
+  // The inset ring of today and of the drop target replaces this transparent outline.
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
+.month-grid__day--weekend {
+  background: var(--cc-surface-sunken);
+}
+
+.month-grid__number {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 var(--cc-space-1);
+  border-radius: 12px;
+  font-size: var(--cc-text-sm);
+  font-weight: 700;
+}
+
+.month-grid__day--today {
+  outline-color: var(--cc-brand);
+
+  .month-grid__number {
+    background: var(--cc-brand-strong);
+    color: #fff;
+  }
+}
+
+// Set by the drag-and-drop wiring while a chip is over the day.
+.month-grid__day--drop-target {
+  background: var(--cc-brand-soft);
+  outline: 2px dashed var(--cc-brand);
+}
+
+.month-grid__meals {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// In a day the name may take two lines: the cells are narrow and the names are what matters.
+.month-grid__meals .chip {
+  position: relative;
+  padding-inline: 6px;
+  font-size: var(--cc-text-xs);
+}
+
+.month-grid__meals .chip__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  // Long words are hyphenated (the page is `lang="es"`) rather than cut anywhere.
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+// Over the end of the name, and only while the chip is pointed at or focused, so the name keeps
+// the whole width of the chip.
+.month-grid__remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 20px;
+  min-height: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: var(--chip-bg, var(--cc-surface));
+  color: inherit;
+  opacity: 0;
+
+  svg {
+    width: 10px;
+    height: 10px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--cc-surface);
+  }
+}
+
+.chip:hover > .month-grid__remove,
+.month-grid__remove:focus-visible {
+  opacity: 1;
+}
+
+@media print {
+  .month-grid__remove {
+    display: none;
+  }
+}

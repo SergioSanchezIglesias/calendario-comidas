@@ -1,0 +1,93 @@
+.calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  align-items: start;
+  gap: var(--cc-space-5);
+  padding: var(--cc-space-5);
+}
+
+.calendar__month {
+  // Taller days on a tall window, so the month uses the height it has.
+  --month-grid-day-min-height: clamp(104px, calc((100vh - 170px) / 6), 150px);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-4);
+  min-width: 0;
+}
+
+.calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cc-space-4);
+  min-height: 36px;
+}
+
+.calendar__nav {
+  display: flex;
+  gap: var(--cc-space-2);
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+// Stays in view while a long month scrolls.
+.calendar__panel {
+  position: sticky;
+  top: var(--cc-space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-3);
+  max-height: calc(100vh - 2 * var(--cc-space-5));
+  padding: var(--cc-space-4);
+}
+
+.calendar__hint,
+.calendar__empty {
+  color: var(--cc-muted);
+  font-size: var(--cc-text-sm);
+}
+
+.calendar__search {
+  width: 100%;
+}
+
+.calendar__dishes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+
+  &:empty {
+    display: none;
+  }
+
+  .chip {
+    flex: none;
+    min-height: 32px;
+    padding: var(--cc-space-1) var(--cc-space-3) var(--cc-space-1) var(--cc-space-2);
+  }
+}
+
+.calendar__grip {
+  flex: none;
+  width: 8px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: 0.5;
+}

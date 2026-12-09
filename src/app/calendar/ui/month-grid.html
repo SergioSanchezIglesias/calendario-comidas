@@ -1,0 +1,48 @@
+<div class="month-grid">
+  <div class="month-grid__weekdays">
+    @for (weekday of weekdays; track weekday) {
+      <span class="month-grid__weekday" data-testid="calendar-weekday">{{ weekday }}</span>
+    }
+  </div>
+
+  @for (week of rows(); track $index) {
+    <div class="month-grid__week">
+      @for (day of week; track $index) {
+        @if (day) {
+          <div
+            class="month-grid__day"
+            data-testid="calendar-day"
+            [class.month-grid__day--weekend]="day.weekend"
+            [class.month-grid__day--today]="day.today"
+            [attr.data-date]="day.date"
+            [attr.aria-current]="day.today ? 'date' : null"
+          >
+            <time class="month-grid__number" [attr.datetime]="day.date">{{ day.day }}</time>
+            <ul class="month-grid__meals">
+              @for (meal of day.meals; track meal.id) {
+                <li
+                  class="chip chip--{{ meal.color }}"
+                  data-testid="planned-meal"
+                  [attr.data-meal-id]="meal.id"
+                  [attr.title]="meal.name"
+                >
+                  <span class="chip__name">{{ meal.name }}</span>
+                  <button
+                    type="button"
+                    class="month-grid__remove"
+                    [attr.aria-label]="meal.removeLabel"
+                    (click)="mealRemoved.emit(meal.id)"
+                  >
+                    <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" /></svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <div class="month-grid__blank" data-testid="calendar-blank" aria-hidden="true"></div>
+        }
+      }
+    </div>
+  }
+</div>

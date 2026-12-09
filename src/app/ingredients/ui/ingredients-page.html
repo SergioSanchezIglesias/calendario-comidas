@@ -1,15 +1,15 @@
-<main class="ingredients">
+<main class="page ingredients">
   <h1>Ingredientes</h1>
 
   @if (catalog.error(); as error) {
-    <p class="ingredients__error" role="alert" data-testid="ingredients-error">{{ error }}</p>
+    <p class="alert" role="alert" data-testid="ingredients-error">{{ error }}</p>
   }
   @if (deleteBlocked(); as message) {
-    <p class="ingredients__error" role="alert" data-testid="ingredient-in-use">{{ message }}</p>
+    <p class="alert" role="alert" data-testid="ingredient-in-use">{{ message }}</p>
   }
 
   <form
-    class="ingredients__form"
+    class="card ingredients__form ingredients__create"
     aria-label="Nuevo ingrediente"
     [formGroup]="createForm"
     (ngSubmit)="add()"
@@ -26,16 +26,21 @@
         }
       </select>
     </label>
-    <button type="submit" [disabled]="saving()" (click)="ignoreRepeatedClick($event)">Añadir</button>
+    <button
+      class="btn--primary"
+      type="submit"
+      [disabled]="saving()"
+      (click)="ignoreRepeatedClick($event)"
+    >Añadir</button>
     @if (nameError(createForm); as message) {
       <p class="ingredients__error" role="alert" data-testid="name-error">{{ message }}</p>
     }
   </form>
 
   @if (catalog.ingredients().length === 0) {
-    <p data-testid="ingredients-empty">Todavía no hay ingredientes.</p>
+    <p class="empty" data-testid="ingredients-empty">Todavía no hay ingredientes.</p>
   } @else {
-    <ul class="ingredients__list">
+    <ul class="card ingredients__list">
       @for (ingredient of catalog.ingredients(); track ingredient.id) {
         <li class="ingredients__row" data-testid="ingredient-row">
           @if (editingId() === ingredient.id) {
@@ -51,7 +56,12 @@
                   <option [value]="unitType">{{ unitTypeLabels[unitType] }}</option>
                 }
               </select>
-              <button type="submit" [disabled]="saving()" (click)="ignoreRepeatedClick($event)">
+              <button
+                class="btn--primary"
+                type="submit"
+                [disabled]="saving()"
+                (click)="ignoreRepeatedClick($event)"
+              >
                 Guardar
               </button>
               <button type="button" (click)="cancelEdit()">Cancelar</button>
@@ -70,7 +80,7 @@
               unitTypeLabels[ingredient.unitType]
             }}</span>
             <button type="button" (click)="startEdit(ingredient)">Editar</button>
-            <button type="button" (click)="askDelete(ingredient)">Eliminar</button>
+            <button class="btn--danger" type="button" (click)="askDelete(ingredient)">Eliminar</button>
           }
         </li>
       }
@@ -80,8 +90,8 @@
   <dialog #confirmDialog class="ingredients__dialog" (close)="closeDeleteDialog()">
     @if (pendingDelete(); as ingredient) {
       <p>¿Eliminar «{{ ingredient.name }}»?</p>
-      <div class="ingredients__dialog-actions">
-        <button type="button" (click)="confirmDelete(ingredient)">Eliminar</button>
+      <div class="dialog__actions">
+        <button class="btn--danger-solid" type="button" (click)="confirmDelete(ingredient)">Eliminar</button>
         <button type="button" (click)="closeDeleteDialog()">Cancelar</button>
       </div>
     }

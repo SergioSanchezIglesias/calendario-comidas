@@ -1,0 +1,65 @@
+// Design tokens of the app (F3 S1). Own tokens, no UI library: every component styles itself
+// with these custom properties, so the look can change here without touching the components.
+:root {
+  // Colors
+  --cc-bg: #faf6f0;
+  --cc-surface: #ffffff;
+  --cc-surface-sunken: #f5efe6; // weekend cells, table headers
+  --cc-ink: #2b2420;
+  --cc-muted: #8a7f76;
+  --cc-line: #ece4da;
+  --cc-line-strong: #d9cdbf; // control borders
+  --cc-brand: #c8553d;
+  --cc-brand-strong: #ac4029; // brand as a text color or behind white text (contrast >= 4.5:1)
+  --cc-brand-soft: #fbe9e4;
+  --cc-olive: #5b7a52;
+  --cc-danger: #b3261e;
+  --cc-danger-soft: #fbeceb;
+
+  // Dish chip palette: 8 background / text pairs, text contrast >= 4.5:1 on its background.
+  --cc-chip-1-bg: #fde4d9;
+  --cc-chip-1-fg: #8f3a22;
+  --cc-chip-2-bg: #e2ecd9;
+  --cc-chip-2-fg: #3f5a34;
+  --cc-chip-3-bg: #fbefc9;
+  --cc-chip-3-fg: #7a5a0c;
+  --cc-chip-4-bg: #e3e6f7;
+  --cc-chip-4-fg: #3c4683;
+  --cc-chip-5-bg: #f5dfee;
+  --cc-chip-5-fg: #7d2f63;
+  --cc-chip-6-bg: #d8eeee;
+  --cc-chip-6-fg: #1f5a5c;
+  --cc-chip-7-bg: #ebe2f7;
+  --cc-chip-7-fg: #5a3a8c;
+  --cc-chip-8-bg: #efe3d3;
+  --cc-chip-8-fg: #6b4a22;
+
+  // Radius
+  --cc-radius-card: 14px;
+  --cc-radius-control: 9px;
+  --cc-radius-chip: 7px;
+
+  // Spacing scale
+  --cc-space-1: 4px;
+  --cc-space-2: 8px;
+  --cc-space-3: 12px;
+  --cc-space-4: 16px;
+  --cc-space-5: 24px;
+  --cc-space-6: 32px;
+
+  // Shadows
+  --cc-shadow-card: 0 1px 2px rgb(43 36 32 / 5%), 0 4px 14px rgb(43 36 32 / 5%);
+  --cc-shadow-lift: 0 10px 24px rgb(43 36 32 / 22%);
+  --cc-shadow-dialog: 0 24px 60px rgb(43 36 32 / 28%);
+
+  // Typography
+  --cc-font: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --cc-text-xs: 0.75rem;
+  --cc-text-sm: 0.8125rem;
+  --cc-text-md: 0.9375rem;
+  --cc-text-lg: 1.125rem;
+  --cc-text-xl: 1.5rem;
+
+  // Layout
+  --cc-nav-width: 212px;
+}

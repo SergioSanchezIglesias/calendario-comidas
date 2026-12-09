@@ -1,56 +1,54 @@
-.ingredients {
-  max-width: 48rem;
-  margin: 0 auto;
-  padding: 2rem;
-}
-
+// Layout of the page; colors, radius and controls come from the global tokens and base styles.
 .ingredients__form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 0.75rem;
+  gap: var(--cc-space-3);
 
   label {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: var(--cc-space-1);
   }
+}
+
+.ingredients__create {
+  padding: var(--cc-space-5);
 }
 
 .ingredients__error {
   flex-basis: 100%;
-  margin: 0;
-  color: #b00020;
 }
 
 .ingredients__list {
-  margin: 1.5rem 0 0;
+  margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
 }
 
 .ingredients__row {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px solid #ddd;
+  gap: var(--cc-space-3);
+  min-height: 56px;
+  padding: var(--cc-space-2) var(--cc-space-5);
+
+  & + & {
+    border-top: 1px solid var(--cc-line);
+  }
 }
 
 .ingredients__name {
   flex: 1;
+  font-weight: 700;
 }
 
 .ingredients__unit {
-  color: #555;
+  color: var(--cc-muted);
+  font-size: var(--cc-text-sm);
 }
 
 .ingredients__row > .ingredients__form {
   flex: 1;
-}
-
-.ingredients__dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
 }
