@@ -13,6 +13,7 @@ import { InMemoryDishRepository } from '../../dishes/testing/in-memory-dish.repo
 import { Ingredient } from '../../ingredients/domain/ingredient';
 import { IngredientRepository } from '../../ingredients/domain/ingredient.repository';
 import { InMemoryIngredientRepository } from '../../ingredients/testing/in-memory-ingredient.repository';
+import { Printer } from '../../shared/ui/printer';
 import { ShoppingPage } from './shopping-page';
 
 const INGREDIENTS: Ingredient[] = [
@@ -57,6 +58,8 @@ class PageDriver {
   constructor(
     private readonly harness: RouterTestingHarness,
     readonly meals: InMemoryPlannedMealRepository,
+    /** Stands in for the system print dialog and counts how often it was opened. */
+    readonly printer: { calls: number; print(): void },
   ) {}
 
   get root(): HTMLElement {
@@ -141,6 +144,13 @@ class PageDriver {
     return this.lines().find((line) => this.text('.shopping__name', line) === name)!;
   }
 
+  /** Rows of the block that is printed, as text: "Arroz — 1,2 kg". */
+  printed(): string[] {
+    return Array.from(this.root.querySelectorAll('[data-testid="shopping-print-line"]')).map(
+      (row) => row.textContent?.replace(/\s+/g, ' ').trim() ?? '',
+    );
+  }
+
   alerts(): string[] {
     return Array.from(this.root.querySelectorAll('[role="alert"]')).map(
       (alert) => alert.textContent?.trim() ?? '',
@@ -153,6 +163,12 @@ async function render(
   { meals = MEALS, today = '2026-12-09' }: { meals?: PlannedMeal[]; today?: string } = {},
 ): Promise<PageDriver> {
   const mealRepository = new InMemoryPlannedMealRepository(meals);
+  const printer = {
+    calls: 0,
+    print(): void {
+      this.calls += 1;
+    },
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
@@ -163,9 +179,10 @@ async function render(
       { provide: DishRepository, useValue: new InMemoryDishRepository(DISHES) },
       { provide: IngredientRepository, useValue: new InMemoryIngredientRepository(INGREDIENTS) },
       { provide: TODAY, useValue: () => today },
+      { provide: Printer, useValue: printer },
     ],
   });
-  const driver = new PageDriver(await RouterTestingHarness.create(), mealRepository);
+  const driver = new PageDriver(await RouterTestingHarness.create(), mealRepository, printer);
   await driver.navigate(url);
   return driver;
 }
@@ -411,6 +428,56 @@ describe('ShoppingPage', () => {
 
       expect(page.labelled<HTMLInputElement>('Me falta Arroz').checked).toBe(true);
       expect(page.testId('shopping-counter')).toBe('3 de 3 ingredientes marcados');
+    });
+  });
+
+  describe('print', () => {
+    it('"Imprimir" opens the print dialog once', async () => {
+      const page = await render();
+
+      expect(page.button('Imprimir')!.disabled).toBe(false);
+      await page.press('Imprimir');
+
+      expect(page.printer.calls).toBe(1);
+    });
+
+    it('"Imprimir" is disabled when no line is checked and when an edited quantity is invalid', async () => {
+      const page = await render();
+
+      await page.press('Desmarcar todo');
+      expect(page.button('Imprimir')!.disabled).toBe(true);
+      page.button('Imprimir')!.click();
+      await page.settle();
+      expect(page.printer.calls).toBe(0);
+
+      await page.press('Marcar todo');
+      expect(page.button('Imprimir')!.disabled).toBe(false);
+
+      await page.type(page.labelled<HTMLInputElement>('Cantidad de Arroz'), 'abc');
+      expect(page.button('Imprimir')!.disabled).toBe(true);
+      expect(page.button('Copiar lista')!.disabled).toBe(true);
+    });
+
+    it('the print block lists only the checked lines with the edited quantity, like the copy', async () => {
+      const copied: string[] = [];
+      stubClipboard(async (text) => void copied.push(text));
+      const page = await render();
+      expect(page.printed()).toEqual(['Arroz — 1,4 kg', 'Huevo — 4 ud.']);
+
+      await page.toggle('Me falta Huevo');
+      await page.type(page.labelled<HTMLInputElement>('Cantidad de Arroz'), '500');
+      await page.choose('Unidad de Arroz', 'g');
+
+      expect(page.printed()).toEqual(['Arroz — 500 g']);
+      // Drawn boxes to tick by hand, not form controls.
+      const block = page.root.querySelector('[data-testid="shopping-print"]')!;
+      expect(block.querySelectorAll('input')).toHaveLength(0);
+      expect(block.querySelectorAll('.shopping__print-box')).toHaveLength(1);
+
+      await page.press('Copiar lista');
+      const copiedLines = copied[0].split('\n').slice(1);
+      expect(copiedLines).toEqual(['- Arroz: 500 g']);
+      expect(page.printed().map((row) => `- ${row.replace(' — ', ': ')}`)).toEqual(copiedLines);
     });
   });
 

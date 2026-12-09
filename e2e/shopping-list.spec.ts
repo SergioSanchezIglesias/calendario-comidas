@@ -262,5 +262,64 @@ test('"Copiar lista" copies the checked lines with the edited quantities', async
   await page.getByRole('button', { name: 'Desmarcar todo' }).click();
   await expect(copy).toBeDisabled();
   await page.getByRole('button', { name: 'Marcar todo', exact: true }).click();
+  await expect(counter(page)).toHaveText('2 de 2 ingredientes marcados');
   await expect(copy).toBeEnabled();
+});
+
+test('"Imprimir" prints the title and only the checked lines, with the edited quantity', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { printCalls: number };
+    counter.printCalls = 0;
+    window.print = () => {
+      counter.printCalls += 1;
+    };
+  });
+  await page.reload();
+  await waitForShoppingList(page);
+  const printRows = page.getByTestId('shopping-print-line');
+  const print = page.getByRole('button', { name: 'Imprimir' });
+
+  // On screen the print block is not shown.
+  await expect(printRows).toHaveCount(2);
+  await expect(page.getByTestId('shopping-print')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Desmarcar todo' }).click();
+  await expect(print).toBeDisabled();
+  await page.getByRole('button', { name: 'Marcar todo', exact: true }).click();
+  await expect(counter(page)).toHaveText('2 de 2 ingredientes marcados');
+
+  await page.getByRole('checkbox', { name: 'Me falta Huevo' }).uncheck();
+  await expect(counter(page)).toHaveText('1 de 2 ingredientes marcados');
+  await page.getByLabel('Cantidad de Arroz').fill('1,5');
+  await expect(print).toBeEnabled();
+  await print.click();
+  expect(await page.evaluate(() => (window as unknown as { printCalls: number }).printCalls)).toBe(
+    1,
+  );
+
+  await page.emulateMedia({ media: 'print' });
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(rangeTitle(page)).toBeVisible();
+  await expect(rangeTitle(page)).toHaveText('Del 7 dic 2026 al 13 dic 2026');
+  await expect(page.locator('.shell__nav')).toBeHidden();
+  await expect(page.locator('.shopping__range')).toBeHidden();
+  await expect(page.locator('.shopping__list')).toBeHidden();
+  await expect(page.locator('.shopping__footer')).toBeHidden();
+  await expect(printRows).toHaveText(['Arroz — 1,5 kg']);
+  await expect(printRows.first()).toBeVisible();
+  await expect(printRows.first().locator('.shopping__print-box')).toBeVisible();
+  await expect(page.getByTestId('shopping-print').locator('input')).toHaveCount(0);
+
+  // Portrait, even though the calendar (landscape) was visited before.
+  expect(
+    await page.evaluate(() =>
+      Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .filter((rule): rule is CSSPageRule => rule instanceof CSSPageRule)
+        .map((rule) => rule.style.getPropertyValue('size')),
+    ),
+  ).toEqual(['a4']);
 });

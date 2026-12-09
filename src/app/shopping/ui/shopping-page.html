@@ -122,7 +122,21 @@
           <button type="button" class="btn--primary" [disabled]="!list.canCopy()" (click)="copy()">
             Copiar lista
           </button>
+          <button type="button" [disabled]="!list.canCopy()" (click)="print()">Imprimir</button>
         </footer>
+
+        <!-- Only on paper: the lines to buy, each with a box to tick at the shop. -->
+        <ul class="shopping__print" data-testid="shopping-print">
+          @for (entry of buyEntries(); track $index) {
+            <li class="shopping__print-line" data-testid="shopping-print-line">
+              <span class="shopping__print-box"></span>
+              <span>
+                <span class="shopping__print-name">{{ entry.name }}</span> —
+                <span class="shopping__print-amount">{{ entry.amount }}</span>
+              </span>
+            </li>
+          }
+        </ul>
 
         @if (copyOutcome() === 'failed') {
           <section class="card shopping__fallback">

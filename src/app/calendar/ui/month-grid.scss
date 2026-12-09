@@ -149,7 +149,79 @@
   opacity: 1;
 }
 
+// Print: the grid fills the height its container gives it, the weeks share it and grow with
+// their meals, and every dish name is written in full.
 @media print {
+  :host {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  .month-grid {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: visible;
+    border-color: var(--cc-print-line);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .month-grid__week {
+    flex: 1 0 auto;
+    break-inside: avoid;
+  }
+
+  .month-grid__weekday {
+    padding-block: 1mm;
+    color: var(--cc-ink);
+  }
+
+  .month-grid__day,
+  .month-grid__blank {
+    min-height: 0;
+    border-color: var(--cc-print-line);
+  }
+
+  .month-grid__day {
+    padding: 1mm;
+    outline: 0;
+  }
+
+  .month-grid__day--weekend,
+  .month-grid__blank {
+    background: none;
+  }
+
+  .month-grid__number {
+    height: auto;
+  }
+
+  // Today is a screen-only hint.
+  .month-grid__day--today .month-grid__number {
+    background: none;
+    color: inherit;
+  }
+
+  // Colors are kept when the printer has them; the border and the dark text keep the chip
+  // readable in black and white.
+  .month-grid__meals .chip {
+    min-height: 0;
+    padding-block: 2px;
+    border: 1px solid var(--chip-fg, var(--cc-ink));
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .month-grid__meals .chip__name {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    text-overflow: clip;
+  }
+
   .month-grid__remove {
     display: none;
   }

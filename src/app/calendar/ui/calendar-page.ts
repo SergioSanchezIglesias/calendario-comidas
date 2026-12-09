@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DishCatalog } from '../../dishes/application/dish-catalog';
 import { nameKey } from '../../shared/domain/names';
+import { Printer } from '../../shared/ui/printer';
 import { MealPlanner } from '../application/meal-planner';
 import { TODAY } from '../application/today';
 import { chipColor } from '../domain/chip-color';
@@ -37,6 +38,7 @@ export class CalendarPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly today = inject(TODAY);
+  private readonly printer = inject(Printer);
 
   /** False until the dishes were read, so the panel never shows a wrong empty state. */
   protected readonly ready = signal(false);
@@ -79,6 +81,11 @@ export class CalendarPage {
   protected showToday(): void {
     void this.planner.goToToday();
     this.writeMonthToUrl();
+  }
+
+  /** Prints the visible month; the print styles leave only its title and the grid. */
+  protected print(): void {
+    this.printer.print();
   }
 
   protected onDrop({ source, date }: MealDrop): void {
