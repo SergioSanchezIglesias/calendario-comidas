@@ -356,3 +356,91 @@ test('warns when deleting a planned dish and removes it from the calendar', asyn
   await expect(planned(page, '2026-12-10')).toHaveText(['Paella']);
   await expect(panelChips(page)).toHaveText(['Paella']);
 });
+
+/** Replaces `window.print` (no dialog in a test) and counts its calls. */
+async function stubPrint(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const counter = window as unknown as { printCalls: number };
+    counter.printCalls = 0;
+    window.print = () => {
+      counter.printCalls += 1;
+    };
+  });
+  await page.reload();
+  await waitForCalendar(page);
+  return () => page.evaluate(() => (window as unknown as { printCalls: number }).printCalls);
+}
+
+test('"Imprimir" prints the visible month: only its title and the grid, names in full', async ({
+  page,
+}) => {
+  const longName = 'Arroz caldoso con bogavante, alcachofas y ajetes tiernos de la huerta';
+  await seedDishes(page, longName);
+  await goToCalendar(page);
+  await dragTo(page, panelChip(page, longName), day(page, '2026-12-16'));
+  await expect(planned(page, '2026-12-16')).toHaveCount(1);
+  const printCalls = await stubPrint(page);
+
+  await page.getByRole('button', { name: 'Imprimir' }).click();
+  expect(await printCalls()).toBe(1);
+
+  const chipName = planned(page, '2026-12-16').locator('.chip__name');
+  const isCut = (): Promise<boolean> =>
+    chipName.evaluate((name) => name.scrollHeight > name.clientHeight);
+  // On screen the name is clamped to two lines.
+  expect(await isCut()).toBe(true);
+
+  await page.emulateMedia({ media: 'print' });
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Diciembre 2026');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByTestId('calendar-weekday')).toHaveCount(7);
+  await expect(page.getByTestId('calendar-day')).toHaveCount(31);
+  await expect(day(page, '2026-12-16')).toBeVisible();
+  await expect(page.locator('.shell__nav')).toBeHidden();
+  await expect(page.locator('.calendar__panel')).toBeHidden();
+  const buttons = page.locator('button');
+  expect(await buttons.count()).toBeGreaterThan(4);
+  for (const button of await buttons.all()) await expect(button).toBeHidden();
+
+  await expect(chipName).toBeVisible();
+  await expect(chipName).toHaveText(longName);
+  expect(await isCut()).toBe(false);
+  expect(
+    await chipName.evaluate((name) => {
+      const style = getComputedStyle(name);
+      return [style.textOverflow, style.overflow, style.webkitLineClamp];
+    }),
+  ).toEqual(['clip', 'visible', 'none']);
+  // Today is not highlighted on paper.
+  expect(
+    await day(page, '2026-12-09')
+      .locator('.month-grid__number')
+      .evaluate((number) => getComputedStyle(number).backgroundColor),
+  ).toBe('rgba(0, 0, 0, 0)');
+});
+
+test('the calendar prints in landscape, and leaves no page rule behind on other pages', async ({
+  page,
+}) => {
+  const pageSizes = (): Promise<string[]> =>
+    page.evaluate(() =>
+      Array.from(document.styleSheets)
+        .flatMap((sheet) => Array.from(sheet.cssRules))
+        .filter((rule): rule is CSSPageRule => rule instanceof CSSPageRule)
+        .map((rule) => rule.style.getPropertyValue('size')),
+    );
+
+  expect(await pageSizes()).toEqual(['a4 landscape']);
+
+  await nav(page).getByRole('link', { name: 'Lista de la compra' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Lista de la compra');
+  // Chromium writes "A4 portrait" back as "a4": portrait is the default orientation.
+  expect(await pageSizes()).toEqual(['a4']);
+
+  await goToDishes(page);
+  expect(await pageSizes()).toEqual([]);
+
+  await goToCalendar(page);
+  expect(await pageSizes()).toEqual(['a4 landscape']);
+});

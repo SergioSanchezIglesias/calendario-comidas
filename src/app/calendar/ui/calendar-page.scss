@@ -91,3 +91,33 @@
   stroke-linecap: round;
   opacity: 0.5;
 }
+
+// Print: the visible month on one A4 landscape page. This sheet only exists while the calendar
+// is shown (Angular removes it with the component), so the orientation never leaks to other pages.
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
+@media print {
+  .calendar {
+    display: block;
+    padding: 0;
+  }
+
+  .calendar__nav,
+  .calendar__panel {
+    display: none;
+  }
+
+  // The printable area is 277 × 190 mm: the weeks share what the title leaves, a bit short of
+  // the full height so a rounding never spills onto a second page.
+  .calendar__month {
+    gap: 3mm;
+    min-height: 186mm;
+  }
+
+  .calendar__header {
+    min-height: 0;
+  }
+}

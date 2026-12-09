@@ -9,6 +9,7 @@ import { DishRepository } from '../../dishes/domain/dish.repository';
 import { InMemoryDishRepository } from '../../dishes/testing/in-memory-dish.repository';
 import { IngredientRepository } from '../../ingredients/domain/ingredient.repository';
 import { InMemoryIngredientRepository } from '../../ingredients/testing/in-memory-ingredient.repository';
+import { Printer } from '../../shared/ui/printer';
 import { MealPlanner } from '../application/meal-planner';
 import { TODAY } from '../application/today';
 import { chipColor } from '../domain/chip-color';
@@ -40,6 +41,8 @@ class PageDriver {
     private readonly harness: RouterTestingHarness,
     readonly meals: InMemoryPlannedMealRepository,
     readonly dishes: InMemoryDishRepository,
+    /** Stands in for the system print dialog and counts how often it was opened. */
+    readonly printer: { calls: number; print(): void },
   ) {}
 
   get root(): HTMLElement {
@@ -126,6 +129,12 @@ async function renderPage(
 ): Promise<PageDriver> {
   const meals = new InMemoryPlannedMealRepository(options.meals ?? []);
   const dishes = new InMemoryDishRepository(options.dishes ?? [TORTILLA, PAELLA]);
+  const printer = {
+    calls: 0,
+    print(): void {
+      this.calls += 1;
+    },
+  };
   TestBed.configureTestingModule({
     providers: [
       provideRouter([{ path: 'calendario', component: CalendarPage }]),
@@ -135,10 +144,11 @@ async function renderPage(
       { provide: DishRepository, useValue: dishes },
       { provide: IngredientRepository, useValue: new InMemoryIngredientRepository() },
       { provide: TODAY, useValue: () => options.today ?? '2026-12-09' },
+      { provide: Printer, useValue: printer },
     ],
   });
   const harness = await RouterTestingHarness.create(options.url ?? '/calendario');
-  const page = new PageDriver(harness, meals, dishes);
+  const page = new PageDriver(harness, meals, dishes, printer);
   await page.settle();
   return page;
 }
@@ -226,6 +236,18 @@ describe('CalendarPage', () => {
         ['2026-12-01', '2026-12-31'],
         ['2027-01-01', '2027-01-31'],
       ]);
+    });
+  });
+
+  describe('print', () => {
+    it('"Imprimir" opens the print dialog once, whatever is planned', async () => {
+      const page = await renderPage({ dishes: [] });
+
+      expect(page.printer.calls).toBe(0);
+      await page.press('Imprimir');
+
+      expect(page.printer.calls).toBe(1);
+      expect(page.title()).toBe('Diciembre 2026');
     });
   });
 

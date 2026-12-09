@@ -294,3 +294,43 @@ dialog {
   user-select: none;
   -webkit-user-select: none;
 }
+
+// Print ----------------------------------------------------------------------------------------
+// Only the page content goes to paper: no navigation, white background, no shadows. Each
+// printable page (calendar, shopping list) adds its own `@page` and hides its controls.
+// `!important` where the rule has to win over the scoped styles of the shell component.
+@media print {
+  :root {
+    // Lines dark enough for a black-and-white printer.
+    --cc-print-line: #8a817a;
+  }
+
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+
+  .shell {
+    display: block !important;
+    height: auto !important;
+  }
+
+  .shell__nav {
+    display: none !important;
+  }
+
+  .shell__content {
+    overflow: visible !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-shadow: none !important;
+  }
+
+  .alert {
+    display: none !important;
+  }
+}

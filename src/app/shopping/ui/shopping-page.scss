@@ -198,3 +198,65 @@
   padding: var(--cc-space-3);
   resize: vertical;
 }
+
+// The block that is printed instead of the interactive list.
+.shopping__print {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Print: the title, the range and the lines to buy on A4 portrait. This sheet only exists while
+// the shopping list is shown (Angular removes it with the component).
+@page {
+  size: A4 portrait;
+  margin: 15mm;
+}
+
+@media print {
+  .shopping {
+    max-width: none;
+    padding: 0;
+  }
+
+  .shopping__range,
+  .shopping__list,
+  .shopping__footer,
+  .shopping__fallback {
+    display: none;
+  }
+
+  .shopping__range-title {
+    color: var(--cc-ink);
+  }
+
+  .shopping__print {
+    display: block;
+  }
+
+  .shopping__print-line {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+    padding: 2.5mm 0;
+    border-bottom: 1px solid var(--cc-print-line);
+    break-inside: avoid;
+  }
+
+  .shopping__print-box {
+    flex: none;
+    width: 4.5mm;
+    height: 4.5mm;
+    border: 1.5px solid var(--cc-ink);
+    border-radius: 2px;
+  }
+
+  .shopping__print-name {
+    font-weight: 700;
+  }
+
+  .shopping__print-amount {
+    font-variant-numeric: tabular-nums;
+  }
+}

@@ -12,6 +12,7 @@ import { TODAY } from '../../calendar/application/today';
 import { isLocalDate, toYearMonth, yearMonthOf } from '../../calendar/domain/local-date';
 import { Unit } from '../../dishes/domain/dish';
 import { QUANTITY_MESSAGES, UNIT_LABELS } from '../../dishes/ui/dish-texts';
+import { Printer } from '../../shared/ui/printer';
 import { ShoppingList } from '../application/shopping-list';
 import { formatSources } from '../domain/aggregate';
 import {
@@ -23,7 +24,7 @@ import {
   thisMonth,
   thisWeek,
 } from '../domain/date-range';
-import { shoppingListText } from '../domain/shopping-text';
+import { ShoppingTextEntry, shoppingListText } from '../domain/shopping-text';
 import {
   COPIED_MESSAGE,
   COPY_FAILED_MESSAGE,
@@ -59,6 +60,7 @@ export class ShoppingPage {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly today = inject(TODAY);
+  private readonly printer = inject(Printer);
 
   protected readonly presets = PRESETS;
   protected readonly unitLabels = UNIT_LABELS;
@@ -77,16 +79,15 @@ export class ShoppingPage {
   /** Month the empty state links to: the one of "Desde", as `YYYY-MM`. */
   protected readonly calendarMonth = computed(() => toYearMonth(yearMonthOf(this.range().from)));
 
-  /** The text "Copiar lista" copies: the checked lines with the amount to buy. */
-  protected readonly copyText = computed(() =>
-    shoppingListText(
-      this.title(),
-      this.list
-        .items()
-        .filter((item) => item.checked && item.buy)
-        .map((item) => ({ name: item.name, amount: formatAmount(item.buy!) })),
-    ),
+  /** What goes to the shop: the checked lines with the amount to buy. Copied and printed alike. */
+  protected readonly buyEntries = computed<ShoppingTextEntry[]>(() =>
+    this.list
+      .items()
+      .filter((item) => item.checked && item.buy)
+      .map((item) => ({ name: item.name, amount: formatAmount(item.buy!) })),
   );
+  /** The text "Copiar lista" copies. */
+  protected readonly copyText = computed(() => shoppingListText(this.title(), this.buyEntries()));
   /** Outcome of the last "Copiar lista", until the list changes. */
   protected readonly copyOutcome = signal<'none' | 'copied' | 'failed'>('none');
 
@@ -144,6 +145,11 @@ export class ShoppingPage {
     } catch {
       this.copyOutcome.set('failed');
     }
+  }
+
+  /** Prints the list; the print styles leave only the title and the lines to buy. */
+  protected print(): void {
+    this.printer.print();
   }
 
   /** A cleared or incomplete date input has no date: the range stays as it is. */
