@@ -26,6 +26,7 @@ async function renderShell(persistence: Persistence, url = '/platos'): Promise<H
       provideRouter([
         { path: '', pathMatch: 'full', redirectTo: 'calendario' },
         { path: 'calendario', component: StubPage },
+        { path: 'lista-compra', component: StubPage },
         { path: 'platos', component: StubPage },
         { path: 'ingredientes', component: StubPage },
       ]),
@@ -46,12 +47,13 @@ const text = (element: Element | null): string | undefined =>
   element?.textContent?.replace(/\s+/g, ' ').trim();
 
 describe('App shell', () => {
-  it('shows the brand and the links in order: Calendario, Platos, Ingredientes', async () => {
+  it('shows the brand and the links in order: Calendario, Lista de la compra, Platos, Ingredientes', async () => {
     const shell = await renderShell(new FakePersistence());
 
     expect(text(shell.querySelector('nav'))).toContain('Calendario de Comidas');
     expect(links(shell).map((link) => `${text(link)} → ${link.getAttribute('href')}`)).toEqual([
       'Calendario → /calendario',
+      'Lista de la compra → /lista-compra',
       'Platos → /platos',
       'Ingredientes → /ingredientes',
     ]);
@@ -62,6 +64,7 @@ describe('App shell', () => {
 
     expect(links(shell).map((link) => link.getAttribute('aria-current'))).toEqual([
       null,
+      null,
       'page',
       null,
     ]);
@@ -71,6 +74,21 @@ describe('App shell', () => {
     const shell = await renderShell(new FakePersistence(), '/calendario?mes=2027-01');
 
     expect(links(shell).map((link) => link.getAttribute('aria-current'))).toEqual([
+      'page',
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('keeps the shopping list link current when the URL carries the range', async () => {
+    const shell = await renderShell(
+      new FakePersistence(),
+      '/lista-compra?desde=2026-12-07&hasta=2026-12-13',
+    );
+
+    expect(links(shell).map((link) => link.getAttribute('aria-current'))).toEqual([
+      null,
       'page',
       null,
       null,

@@ -1,0 +1,142 @@
+<main class="page shopping">
+  <header class="shopping__header">
+    <h1>Lista de la compra</h1>
+    @if (ordered()) {
+      <p class="shopping__range-title" data-testid="shopping-range-title">{{ title() }}</p>
+    }
+  </header>
+
+  <section class="card shopping__range" aria-label="Fechas">
+    <div class="shopping__dates">
+      <label class="shopping__field">
+        Desde
+        <input type="date" [value]="range().from" (input)="onFrom($event)" />
+      </label>
+      <label class="shopping__field">
+        Hasta
+        <input type="date" [value]="range().to" (input)="onTo($event)" />
+      </label>
+    </div>
+    <div class="shopping__presets">
+      @for (preset of presets; track preset.label) {
+        <button type="button" (click)="usePreset(preset.range)">{{ preset.label }}</button>
+      }
+    </div>
+  </section>
+
+  @if (!ordered()) {
+    <p class="alert" role="alert" data-testid="shopping-range-error">{{ rangeOrderMessage }}</p>
+  } @else {
+    @if (list.error(); as error) {
+      <p class="alert" role="alert" data-testid="shopping-error">{{ error }}</p>
+    }
+
+    @if (list.loaded()) {
+      @if (list.items().length === 0) {
+        <p class="empty" data-testid="shopping-empty">
+          No hay platos planificados en estas fechas.
+          <a routerLink="/calendario" [queryParams]="{ mes: calendarMonth() }">Ir al calendario</a>
+        </p>
+      } @else {
+        <section class="card shopping__list" aria-label="Ingredientes">
+          <div class="shopping__toolbar">
+            <button type="button" (click)="checkAll(true)">Marcar todo</button>
+            <button type="button" (click)="checkAll(false)">Desmarcar todo</button>
+          </div>
+
+          <ul class="shopping__lines">
+            @for (item of list.items(); track item.ingredientId) {
+              <li
+                class="shopping__line"
+                [class.shopping__line--muted]="!item.checked"
+                data-testid="shopping-line"
+              >
+                <input
+                  type="checkbox"
+                  class="shopping__check"
+                  [attr.aria-label]="'Me falta ' + item.name"
+                  [checked]="item.checked"
+                  (change)="onChecked(item.ingredientId, $event)"
+                />
+                <div class="shopping__what">
+                  <span class="shopping__name">{{ item.name }}</span>
+                  <span class="shopping__sources" data-testid="shopping-sources">{{
+                    formatSources(item.sources)
+                  }}</span>
+                </div>
+                <span class="shopping__total" data-testid="shopping-total">{{
+                  formatAmount(item.total)
+                }}</span>
+                <div class="shopping__buy">
+                  <input
+                    type="text"
+                    class="shopping__quantity"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    [attr.aria-label]="'Cantidad de ' + item.name"
+                    [attr.aria-invalid]="item.problem ? 'true' : null"
+                    [value]="item.text"
+                    (input)="onQuantity(item.ingredientId, $event)"
+                  />
+                  <select
+                    [attr.aria-label]="'Unidad de ' + item.name"
+                    (change)="onUnit(item.ingredientId, $event)"
+                  >
+                    @for (unit of item.units; track unit) {
+                      <option [value]="unit" [selected]="unit === item.unit">
+                        {{ unitLabels[unit] }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                <div class="shopping__reset">
+                  @if (item.edited) {
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Restablecer ' + item.name"
+                      (click)="reset(item.ingredientId)"
+                    >
+                      Restablecer
+                    </button>
+                  }
+                </div>
+                @if (item.problem; as problem) {
+                  <p class="shopping__problem" role="alert" data-testid="shopping-quantity-error">
+                    {{ quantityMessages[problem] }}
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+
+        <footer class="shopping__footer">
+          <p class="shopping__counter" data-testid="shopping-counter">
+            {{ list.checkedCount() }} de {{ list.items().length }} ingredientes marcados
+          </p>
+          <p class="shopping__copied" role="status">
+            @if (copyOutcome() === 'copied') {
+              {{ copiedMessage }}
+            }
+          </p>
+          <button type="button" class="btn--primary" [disabled]="!list.canCopy()" (click)="copy()">
+            Copiar lista
+          </button>
+        </footer>
+
+        @if (copyOutcome() === 'failed') {
+          <section class="card shopping__fallback">
+            <p>{{ copyFailedMessage }}</p>
+            <textarea
+              class="shopping__text"
+              readonly
+              aria-label="Texto de la lista"
+              [rows]="list.checkedCount() + 1"
+              [value]="copyText()"
+            ></textarea>
+          </section>
+        }
+      }
+    }
+  }
+</main>
