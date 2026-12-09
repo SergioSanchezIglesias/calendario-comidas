@@ -17,6 +17,19 @@ fn migrations() -> Vec<Migration> {
         unit_type TEXT NOT NULL CHECK (unit_type IN ('mass','volume','unit'))
       );",
     kind: MigrationKind::Up,
+  }, Migration {
+    version: 2,
+    description: "create_dishes",
+    // `ingredients` holds the lines of the dish as a JSON array
+    // (`[{"ingredientId","quantity","unit"}]`), so a dish and its lines are saved by one statement:
+    // the plugin carries no transaction between `execute` calls.
+    sql: "CREATE TABLE dishes (
+        id TEXT PRIMARY KEY NOT NULL,
+        name TEXT NOT NULL,
+        name_key TEXT NOT NULL UNIQUE,
+        ingredients TEXT NOT NULL CHECK (json_valid(ingredients))
+      );",
+    kind: MigrationKind::Up,
   }]
 }
 

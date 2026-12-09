@@ -1,0 +1,138 @@
+<main class="dishes">
+  <h1>Platos</h1>
+
+  @if (dishes.error(); as error) {
+    <p class="dishes__error" role="alert" data-testid="dishes-error">{{ error }}</p>
+  }
+  @if (ingredients.error(); as error) {
+    <p class="dishes__error" role="alert" data-testid="ingredients-error">{{ error }}</p>
+  }
+
+  @if (ready()) {
+    @if (ingredients.ingredients().length === 0) {
+      <p data-testid="dishes-no-ingredients">
+        Primero <a routerLink="/ingredientes">crea ingredientes</a>.
+      </p>
+    } @else {
+      <form
+        class="dishes__form"
+        [attr.aria-label]="formTitle()"
+        [formGroup]="form"
+        (ngSubmit)="submit()"
+      >
+        <h2>{{ formTitle() }}</h2>
+        <label class="dishes__field">
+          Nombre
+          <input type="text" formControlName="name" autocomplete="off" />
+        </label>
+        @if (nameError(); as message) {
+          <p class="dishes__error" role="alert" data-testid="name-error">{{ message }}</p>
+        }
+
+        <ul class="dishes__lines" formArrayName="lines">
+          @for (line of form.controls.lines.controls; track line.controls.ingredientId.value; let index = $index) {
+            <li class="dishes__line" data-testid="dish-line" [formGroupName]="index">
+              <span class="dishes__line-name" data-testid="dish-line-name">{{ lineName(line) }}</span>
+              <input
+                type="text"
+                inputmode="decimal"
+                formControlName="quantity"
+                autocomplete="off"
+                [attr.aria-label]="'Cantidad de ' + lineName(line)"
+              />
+              <select formControlName="unit" [attr.aria-label]="'Unidad de ' + lineName(line)">
+                @for (unit of lineUnits(line); track unit) {
+                  <option [value]="unit">{{ unitLabels[unit] }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                [attr.aria-label]="'Quitar ' + lineName(line)"
+                (click)="removeLine(index)"
+              >
+                Quitar
+              </button>
+              @if (quantityError(line); as message) {
+                <p class="dishes__error" role="alert" data-testid="quantity-error">{{ message }}</p>
+              }
+            </li>
+          }
+        </ul>
+
+        @if (availableIngredients(); as available) {
+          @if (available.length > 0) {
+            <div class="dishes__new-line" role="group" aria-label="Añadir ingrediente">
+              <label class="dishes__field">
+                Ingrediente
+                <select [formControl]="newLine.controls.ingredientId" (change)="fitNewLineUnit()">
+                  @for (ingredient of available; track ingredient.id) {
+                    <option [value]="ingredient.id">{{ ingredient.name }}</option>
+                  }
+                </select>
+              </label>
+              <label class="dishes__field">
+                Cantidad
+                <input
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [formControl]="newLine.controls.quantity"
+                  (keydown.enter)="addLine($event)"
+                />
+              </label>
+              <label class="dishes__field">
+                Unidad
+                <select [formControl]="newLine.controls.unit">
+                  @for (unit of lineUnits(newLine); track unit) {
+                    <option [value]="unit">{{ unitLabels[unit] }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" (click)="addLine()">Añadir ingrediente</button>
+              @if (quantityError(newLine); as message) {
+                <p class="dishes__error" role="alert" data-testid="new-line-error">{{ message }}</p>
+              }
+            </div>
+          }
+        }
+        @if (withoutIngredients()) {
+          <p class="dishes__error" role="alert" data-testid="lines-error">
+            {{ withoutIngredientsMessage }}
+          </p>
+        }
+
+        <div class="dishes__actions">
+          <button type="submit" [disabled]="saving()" (click)="ignoreRepeatedClick($event)">
+            Guardar
+          </button>
+          <button type="button" (click)="startNew()">Cancelar</button>
+        </div>
+      </form>
+    }
+
+    @if (rows().length === 0) {
+      <p data-testid="dishes-empty">Todavía no hay platos.</p>
+    } @else {
+      <ul class="dishes__list">
+        @for (row of rows(); track row.dish.id) {
+          <li class="dishes__row" data-testid="dish-row">
+            <span class="dishes__name" data-testid="dish-name">{{ row.dish.name }}</span>
+            <span class="dishes__summary" data-testid="dish-summary">{{ row.summary }}</span>
+            <button type="button" (click)="startEdit(row.dish)">Editar</button>
+            <button type="button" (click)="askDelete(row.dish)">Eliminar</button>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  <dialog #confirmDialog class="dishes__dialog" (close)="closeDeleteDialog()">
+    @if (pendingDelete(); as dish) {
+      <p>¿Eliminar el plato «{{ dish.name }}»?</p>
+      <div class="dishes__dialog-actions">
+        <button type="button" (click)="confirmDelete(dish)">Eliminar</button>
+        <button type="button" (click)="closeDeleteDialog()">Cancelar</button>
+      </div>
+    }
+  </dialog>
+</main>

@@ -4,6 +4,9 @@
   @if (catalog.error(); as error) {
     <p class="ingredients__error" role="alert" data-testid="ingredients-error">{{ error }}</p>
   }
+  @if (deleteBlocked(); as message) {
+    <p class="ingredients__error" role="alert" data-testid="ingredient-in-use">{{ message }}</p>
+  }
 
   <form
     class="ingredients__form"
@@ -23,7 +26,7 @@
         }
       </select>
     </label>
-    <button type="submit">Añadir</button>
+    <button type="submit" [disabled]="saving()" (click)="ignoreRepeatedClick($event)">Añadir</button>
     @if (nameError(createForm); as message) {
       <p class="ingredients__error" role="alert" data-testid="name-error">{{ message }}</p>
     }
@@ -48,10 +51,17 @@
                   <option [value]="unitType">{{ unitTypeLabels[unitType] }}</option>
                 }
               </select>
-              <button type="submit">Guardar</button>
+              <button type="submit" [disabled]="saving()" (click)="ignoreRepeatedClick($event)">
+                Guardar
+              </button>
               <button type="button" (click)="cancelEdit()">Cancelar</button>
               @if (nameError(editForm); as message) {
                 <p class="ingredients__error" role="alert" data-testid="name-error">{{ message }}</p>
+              }
+              @if (unitTypeBlocked(); as message) {
+                <p class="ingredients__error" role="alert" data-testid="unit-type-in-use">
+                  {{ message }}
+                </p>
               }
             </form>
           } @else {

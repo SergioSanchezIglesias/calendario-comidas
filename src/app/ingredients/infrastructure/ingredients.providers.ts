@@ -6,7 +6,11 @@ import { IngredientRepository } from '../domain/ingredient.repository';
 import { BrowserIngredientRepository } from './browser/browser-ingredient.repository';
 import { SqliteIngredientRepository } from './sqlite/sqlite-ingredient.repository';
 
-/** Registers the ingredient catalog with the repository for the current runtime. */
+/**
+ * Registers the ingredient catalog with the repository for the current runtime.
+ * The catalog also needs an `IngredientUsage`, registered by the feature that uses ingredients
+ * (`provideDishes()`).
+ */
 export function provideIngredients(): EnvironmentProviders {
   return makeEnvironmentProviders([
     {

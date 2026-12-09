@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { IngredientCatalog } from '../application/ingredient-catalog';
 import { Ingredient } from '../domain/ingredient';
+import { IngredientUsage } from '../domain/ingredient-usage';
 import { IngredientRepository } from '../domain/ingredient.repository';
 import { InMemoryIngredientRepository } from '../testing/in-memory-ingredient.repository';
+import { StubIngredientUsage } from '../testing/stub-ingredient-usage';
 import { IngredientsPage } from './ingredients-page';
 
 const SUGAR: Ingredient = { id: 'sugar', name: 'Azúcar', unitType: 'mass' };
@@ -76,21 +78,42 @@ class PageDriver {
     await this.settle();
   }
 
-  async click(scope: HTMLElement, buttonText: string): Promise<void> {
+  button(scope: HTMLElement, buttonText: string): HTMLButtonElement {
     const button = Array.from(scope.querySelectorAll('button')).find(
       (candidate) => candidate.textContent?.trim() === buttonText,
     );
     if (!button) throw new Error(`No button "${buttonText}"`);
-    button.click();
+    return button;
+  }
+
+  async click(scope: HTMLElement, buttonText: string): Promise<void> {
+    this.button(scope, buttonText).click();
     await this.settle();
+  }
+
+  /** Two clicks in a row, as the browser sends them for a double click (`detail` 1, then 2). */
+  async doubleClick(scope: HTMLElement, buttonText: string): Promise<void> {
+    for (const detail of [1, 2]) {
+      this.button(scope, buttonText).dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true, detail }),
+      );
+      await this.settle();
+    }
   }
 }
 
-async function renderPage(stored: readonly Ingredient[] = []): Promise<PageDriver> {
+async function renderPage(
+  stored: readonly Ingredient[] = [],
+  usage: IngredientUsage = new StubIngredientUsage(),
+): Promise<PageDriver> {
   const repository = new InMemoryIngredientRepository(stored);
   TestBed.configureTestingModule({
     imports: [IngredientsPage],
-    providers: [IngredientCatalog, { provide: IngredientRepository, useValue: repository }],
+    providers: [
+      IngredientCatalog,
+      { provide: IngredientRepository, useValue: repository },
+      { provide: IngredientUsage, useValue: usage },
+    ],
   });
   const page = new PageDriver(TestBed.createComponent(IngredientsPage), repository);
   await page.settle();
@@ -262,5 +285,118 @@ describe('IngredientsPage', () => {
 
     expect(page.text('ingredients-error')).toBe('No se pudo guardar el ingrediente: disk full');
     expect(page.rows()).toEqual([]);
+  });
+
+  describe('ingredients used by dishes', () => {
+    const usedBySugar = () => new StubIngredientUsage({ sugar: ['Flan', 'Tarta'] });
+
+    it('does not delete a used ingredient and explains why once the dialog is closed', async () => {
+      const page = await renderPage([SUGAR, MILK], usedBySugar());
+
+      await page.click(page.row('Azúcar'), 'Eliminar');
+      expect(page.text('ingredient-in-use')).toBeNull();
+      await page.click(page.dialog(), 'Eliminar');
+
+      expect(page.dialog().open).toBe(false);
+      expect(page.text('ingredient-in-use')).toBe(
+        'No se puede eliminar «Azúcar»: lo usan estos platos: Flan, Tarta.',
+      );
+      expect(page.repository.stored()).toEqual([SUGAR, MILK]);
+      expect(page.rowTexts()).toEqual(['Azúcar | Peso (g, kg)', 'Leche | Volumen (ml, l)']);
+    });
+
+    it('clears the explanation when another delete is started, and deletes unused ingredients', async () => {
+      const page = await renderPage([SUGAR, MILK], usedBySugar());
+      await page.click(page.row('Azúcar'), 'Eliminar');
+      await page.click(page.dialog(), 'Eliminar');
+
+      await page.click(page.row('Leche'), 'Eliminar');
+      expect(page.text('ingredient-in-use')).toBeNull();
+      await page.click(page.dialog(), 'Eliminar');
+
+      expect(page.text('ingredient-in-use')).toBeNull();
+      expect(page.repository.stored()).toEqual([SUGAR]);
+    });
+
+    it('does not change the unit type of a used ingredient and explains why under the edit form', async () => {
+      const page = await renderPage([SUGAR, MILK], usedBySugar());
+      await page.click(page.row('Azúcar'), 'Editar');
+      const editing = () => page.rows()[0];
+
+      await page.chooseUnitType(editing(), 'Unidades');
+      await page.click(editing(), 'Guardar');
+
+      expect(editing().querySelector('[data-testid="unit-type-in-use"]')?.textContent?.trim()).toBe(
+        'No se puede cambiar el tipo de unidad de «Azúcar»: lo usan estos platos: Flan, Tarta.',
+      );
+      expect(page.text('ingredient-in-use')).toBeNull();
+      expect(page.repository.stored()).toEqual([SUGAR, MILK]);
+
+      await page.click(editing(), 'Cancelar');
+      await page.click(page.row('Azúcar'), 'Editar');
+      expect(page.text('unit-type-in-use')).toBeNull();
+    });
+
+    it('renames a used ingredient', async () => {
+      const page = await renderPage([SUGAR], usedBySugar());
+      await page.click(page.row('Azúcar'), 'Editar');
+
+      await page.typeName(page.rows()[0], 'Azúcar moreno');
+      await page.click(page.rows()[0], 'Guardar');
+
+      expect(page.rowTexts()).toEqual(['Azúcar moreno | Peso (g, kg)']);
+      expect(page.text('unit-type-in-use')).toBeNull();
+    });
+  });
+
+  describe('repeated submits', () => {
+    it('disables "Añadir" while saving and ignores a second submit', async () => {
+      const page = await renderPage();
+      let finishSave = () => {};
+      const create = vi.spyOn(page.repository, 'create').mockReturnValue(
+        new Promise<void>((resolve) => (finishSave = resolve)),
+      );
+      await page.typeName(page.createForm(), 'Sal');
+
+      await page.click(page.createForm(), 'Añadir');
+      expect(page.button(page.createForm(), 'Añadir').disabled).toBe(true);
+      page.createForm().dispatchEvent(new Event('submit'));
+      await page.settle();
+      expect(create).toHaveBeenCalledTimes(1);
+
+      finishSave();
+      await page.settle();
+
+      expect(page.button(page.createForm(), 'Añadir').disabled).toBe(false);
+      expect(page.rowTexts()).toEqual(['Sal | Peso (g, kg)']);
+      expect(page.nameError(page.createForm())).toBeNull();
+    });
+
+    it('disables "Guardar" of the inline edit while saving', async () => {
+      const page = await renderPage([SUGAR]);
+      let finishSave = () => {};
+      vi.spyOn(page.repository, 'update').mockReturnValue(
+        new Promise<void>((resolve) => (finishSave = resolve)),
+      );
+      await page.click(page.row('Azúcar'), 'Editar');
+
+      await page.click(page.rows()[0], 'Guardar');
+      expect(page.button(page.rows()[0], 'Guardar').disabled).toBe(true);
+
+      finishSave();
+      await page.settle();
+      expect(page.rowTexts()).toEqual(['Azúcar | Peso (g, kg)']);
+    });
+
+    it('creates one ingredient on a double click and shows no validation message', async () => {
+      const page = await renderPage();
+      await page.typeName(page.createForm(), 'Sal');
+
+      await page.doubleClick(page.createForm(), 'Añadir');
+
+      expect(page.repository.stored()).toHaveLength(1);
+      expect(page.rowTexts()).toEqual(['Sal | Peso (g, kg)']);
+      expect(page.nameError(page.createForm())).toBeNull();
+    });
   });
 });
