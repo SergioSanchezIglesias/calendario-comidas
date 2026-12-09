@@ -1,16 +1,29 @@
 import { TestBed } from '@angular/core/testing';
 import { Ingredient } from '../domain/ingredient';
-import { DuplicateIngredientNameError, InvalidIngredientNameError } from '../domain/ingredient-errors';
+import {
+  DuplicateIngredientNameError,
+  IngredientInUseError,
+  InvalidIngredientNameError,
+} from '../domain/ingredient-errors';
+import { IngredientUsage } from '../domain/ingredient-usage';
 import { IngredientRepository } from '../domain/ingredient.repository';
 import { InMemoryIngredientRepository } from '../testing/in-memory-ingredient.repository';
+import { StubIngredientUsage } from '../testing/stub-ingredient-usage';
 import { IngredientCatalog } from './ingredient-catalog';
 
 const SUGAR: Ingredient = { id: 'sugar', name: 'Azúcar', unitType: 'mass' };
 const MILK: Ingredient = { id: 'milk', name: 'Leche', unitType: 'volume' };
 
-async function catalogWith(repository: IngredientRepository): Promise<IngredientCatalog> {
+async function catalogWith(
+  repository: IngredientRepository,
+  usage: IngredientUsage = new StubIngredientUsage(),
+): Promise<IngredientCatalog> {
   TestBed.configureTestingModule({
-    providers: [IngredientCatalog, { provide: IngredientRepository, useValue: repository }],
+    providers: [
+      IngredientCatalog,
+      { provide: IngredientRepository, useValue: repository },
+      { provide: IngredientUsage, useValue: usage },
+    ],
   });
   const catalog = TestBed.inject(IngredientCatalog);
   await catalog.load();
@@ -142,5 +155,88 @@ describe('IngredientCatalog', () => {
 
     expect(catalog.error()).toBeNull();
     expect(names(catalog)).toEqual(['Sal']);
+  });
+
+  describe('while a dish uses the ingredient', () => {
+    const usedBySugar = () => new StubIngredientUsage({ sugar: ['Flan', 'Tarta'] });
+
+    async function inUseError(attempt: Promise<unknown>): Promise<IngredientInUseError> {
+      const error = await attempt.then(
+        () => null,
+        (cause: unknown) => cause,
+      );
+      expect(error).toBeInstanceOf(IngredientInUseError);
+      return error as IngredientInUseError;
+    }
+
+    it('blocks the removal, naming the ingredient and the dishes', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
+      const catalog = await catalogWith(repository, usedBySugar());
+
+      const error = await inUseError(catalog.remove('sugar'));
+
+      expect(error.attempted).toBe('delete');
+      expect(error.ingredientName).toBe('Azúcar');
+      expect(error.dishNames).toEqual(['Flan', 'Tarta']);
+      expect(repository.stored()).toEqual([SUGAR, MILK]);
+      expect(names(catalog)).toEqual(['Azúcar', 'Leche']);
+    });
+
+    it('allows removing an ingredient that no dish uses', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
+      const catalog = await catalogWith(repository, usedBySugar());
+
+      await expect(catalog.remove('milk')).resolves.toBe(true);
+
+      expect(repository.stored()).toEqual([SUGAR]);
+    });
+
+    it('blocks a unit type change', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
+      const catalog = await catalogWith(repository, usedBySugar());
+
+      const error = await inUseError(catalog.update('sugar', 'Azúcar', 'unit'));
+
+      expect(error.attempted).toBe('unit-type-change');
+      expect(error.ingredientName).toBe('Azúcar');
+      expect(error.dishNames).toEqual(['Flan', 'Tarta']);
+      expect(repository.stored()).toEqual([SUGAR, MILK]);
+      expect(catalog.ingredients()[0]).toEqual(SUGAR);
+    });
+
+    it('allows a unit type change of an ingredient that no dish uses', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
+      const catalog = await catalogWith(repository, usedBySugar());
+
+      await expect(catalog.update('milk', 'Leche', 'unit')).resolves.toBe(true);
+
+      expect(repository.stored()).toEqual([SUGAR, { id: 'milk', name: 'Leche', unitType: 'unit' }]);
+    });
+
+    it('allows renaming, keeping the unit type', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
+      const catalog = await catalogWith(repository, usedBySugar());
+
+      await expect(catalog.update('sugar', 'Azúcar moreno', 'mass')).resolves.toBe(true);
+
+      expect(repository.stored()).toEqual([
+        { id: 'sugar', name: 'Azúcar moreno', unitType: 'mass' },
+        MILK,
+      ]);
+    });
+
+    it('surfaces a failure of the usage check as an error message and changes nothing', async () => {
+      const repository = new InMemoryIngredientRepository([SUGAR]);
+      const usage = usedBySugar();
+      const catalog = await catalogWith(repository, usage);
+      usage.failure = new Error('dishes unreadable');
+
+      await expect(catalog.remove('sugar')).resolves.toBe(false);
+      expect(catalog.error()).toBe('No se pudo eliminar el ingrediente: dishes unreadable');
+      await expect(catalog.update('sugar', 'Azúcar', 'unit')).resolves.toBe(false);
+      expect(catalog.error()).toBe('No se pudo guardar el ingrediente: dishes unreadable');
+
+      expect(repository.stored()).toEqual([SUGAR]);
+    });
   });
 });

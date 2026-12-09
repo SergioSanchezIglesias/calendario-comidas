@@ -54,6 +54,24 @@ test('rejects "azucar" after "Azúcar" as a duplicate', async ({ page }) => {
   await expect(rows(page)).toContainText('Azúcar');
 });
 
+test('a double click on "Añadir" creates one ingredient and shows no validation message', async ({
+  page,
+}) => {
+  const form = page.getByRole('form', { name: 'Nuevo ingrediente' });
+  await form.getByLabel('Nombre').fill('Lentejas');
+
+  await form.getByRole('button', { name: 'Añadir' }).dblclick();
+
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText('Lentejas');
+  await expect(form.getByLabel('Nombre')).toHaveValue('');
+  await expect(form.getByRole('button', { name: 'Añadir' })).toBeEnabled();
+  await expect(page.getByTestId('name-error')).toHaveCount(0);
+
+  await page.reload();
+  await expect(rows(page)).toHaveCount(1);
+});
+
 test('edits the name and unit type of an ingredient', async ({ page }) => {
   await addIngredient(page, 'Leche', 'Volumen (ml, l)');
 

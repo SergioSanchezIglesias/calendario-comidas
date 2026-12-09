@@ -17,6 +17,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       <a routerLink="/ingredientes" routerLinkActive="nav__link--active" ariaCurrentWhenActive="page"
         >Ingredientes</a
       >
+      <a routerLink="/platos" routerLinkActive="nav__link--active" ariaCurrentWhenActive="page"
+        >Platos</a
+      >
     </nav>
     <router-outlet />
   `,
