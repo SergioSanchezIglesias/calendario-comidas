@@ -1,1 +1,296 @@
-/* You can add global styles to this file, and also import other style files */
+// Global styles: design tokens, the bundled font (no remote assets: the desktop app works
+// offline) and the base look of the native elements every page uses.
+@use '@fontsource-variable/plus-jakarta-sans/wght.css';
+@use './styles/tokens';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--cc-bg);
+  color: var(--cc-ink);
+  font-family: var(--cc-font);
+  font-size: var(--cc-text-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: var(--cc-text-xl);
+}
+
+h2 {
+  font-size: var(--cc-text-lg);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--cc-brand-strong);
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--cc-brand);
+  outline-offset: 2px;
+}
+
+// Controls -------------------------------------------------------------------------------------
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+// Every button is a secondary button unless a modifier says otherwise.
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cc-space-2);
+  min-height: 36px;
+  padding: 0 var(--cc-space-4);
+  border: 1px solid var(--cc-line-strong);
+  border-radius: var(--cc-radius-control);
+  background: var(--cc-surface);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+
+  &:hover:not(:disabled) {
+    background: var(--cc-bg);
+    border-color: var(--cc-muted);
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+.btn--primary {
+  border-color: var(--cc-brand-strong);
+  background: var(--cc-brand-strong);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    border-color: var(--cc-brand);
+    background: var(--cc-brand);
+  }
+}
+
+.btn--danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--cc-danger);
+
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--cc-danger-soft);
+  }
+}
+
+.btn--danger-solid {
+  border-color: var(--cc-danger);
+  background: var(--cc-danger);
+  color: #fff;
+
+  &:hover:not(:disabled) {
+    border-color: var(--cc-danger);
+    background: #9c1f18;
+  }
+}
+
+.btn--icon {
+  width: 36px;
+  padding: 0;
+  font-size: var(--cc-text-lg);
+  line-height: 1;
+}
+
+input[type='text'],
+input[type='search'],
+select {
+  min-height: 36px;
+  padding: 0 var(--cc-space-3);
+  border: 1px solid var(--cc-line-strong);
+  border-radius: var(--cc-radius-control);
+  background: var(--cc-surface);
+  font-size: var(--cc-text-md);
+
+  &:hover {
+    border-color: var(--cc-muted);
+  }
+
+  &:focus-visible {
+    border-color: var(--cc-brand);
+    outline-offset: 0;
+  }
+}
+
+input::placeholder {
+  color: var(--cc-muted);
+}
+
+label {
+  color: var(--cc-muted);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+}
+
+// Surfaces -------------------------------------------------------------------------------------
+
+.card {
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-surface);
+  box-shadow: var(--cc-shadow-card);
+}
+
+// A page inside the app shell.
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cc-space-5);
+  max-width: 60rem;
+  padding: var(--cc-space-6);
+}
+
+// Messages. Every `role="alert"` is an error text; `.alert` makes it a page-level banner.
+[role='alert'] {
+  color: var(--cc-danger);
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+}
+
+.alert {
+  padding: var(--cc-space-3) var(--cc-space-4);
+  border: 1px solid rgb(179 38 30 / 25%);
+  border-radius: var(--cc-radius-control);
+  background: var(--cc-danger-soft);
+}
+
+.empty {
+  padding: var(--cc-space-5);
+  border: 1px dashed var(--cc-line-strong);
+  border-radius: var(--cc-radius-card);
+  color: var(--cc-muted);
+  text-align: center;
+}
+
+dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--cc-space-5);
+  border: 0;
+  border-radius: var(--cc-radius-card);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  box-shadow: var(--cc-shadow-dialog);
+
+  &::backdrop {
+    background: rgb(43 36 32 / 45%);
+  }
+
+  p {
+    font-size: var(--cc-text-md);
+    font-weight: 600;
+  }
+
+  p + p {
+    margin-top: var(--cc-space-2);
+    color: var(--cc-muted);
+    font-weight: 500;
+  }
+}
+
+.dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cc-space-2);
+  margin-top: var(--cc-space-5);
+}
+
+// Dish chips -----------------------------------------------------------------------------------
+// Global because the same chip is drawn by the panel, by the month grid and, while it is being
+// dragged, as a preview attached to <body>, outside any component.
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: var(--cc-space-1);
+  min-width: 0;
+  min-height: 26px;
+  padding: 3px var(--cc-space-2);
+  border-radius: var(--cc-radius-chip);
+  background: var(--chip-bg, var(--cc-surface-sunken));
+  color: var(--chip-fg, var(--cc-ink));
+  font-size: var(--cc-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  list-style: none;
+}
+
+.chip__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@for $index from 1 through 8 {
+  .chip--#{$index} {
+    --chip-bg: var(--cc-chip-#{$index}-bg);
+    --chip-fg: var(--cc-chip-#{$index}-fg);
+  }
+}
+
+// Drag and drop (Angular CDK): the chip that follows the pointer and the gap it will fill.
+.cdk-drag-preview.chip {
+  box-shadow: var(--cc-shadow-lift);
+  cursor: grabbing;
+  rotate: -2deg;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.45;
+}
+
+.cdk-drag-animating {
+  transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+// Chips wired for dragging (see `MealDragDrop`).
+.chip--draggable {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

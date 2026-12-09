@@ -23,6 +23,7 @@ import { ignoreRepeatedClick } from '../../shared/ui/repeated-click';
 import { DishCatalog } from '../application/dish-catalog';
 import { Dish, DishIngredient, Unit, defaultUnit, unitBelongsTo, unitsFor } from '../domain/dish';
 import { DuplicateDishNameError } from '../domain/dish-errors';
+import { DishPlanning } from '../domain/dish-planning';
 import { validateDishName } from '../domain/dish-name';
 import {
   formatQuantity,
@@ -70,6 +71,16 @@ function byName(a: Ingredient, b: Ingredient): number {
   return a.name.localeCompare(b.name, 'es', { sensitivity: 'base' });
 }
 
+function failureDetail(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
+/** Warning of the delete dialog for a dish planned on `days` calendar days (> 0). */
+function plannedWarning(days: number): string {
+  const where = days === 1 ? '1 día' : `${days} días`;
+  return `Está en ${where} del calendario y se quitará de ellos.`;
+}
+
 @Component({
   selector: 'app-dishes-page',
   imports: [ReactiveFormsModule, RouterLink],
@@ -80,6 +91,7 @@ function byName(a: Ingredient, b: Ingredient): number {
 export class DishesPage {
   protected readonly dishes = inject(DishCatalog);
   protected readonly ingredients = inject(IngredientCatalog);
+  private readonly planning = inject(DishPlanning);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly confirmDialog =
     viewChild.required<ElementRef<HTMLDialogElement>>('confirmDialog');
@@ -94,6 +106,10 @@ export class DishesPage {
   protected readonly editing = signal<Dish | null>(null);
   /** Dish waiting for the delete confirmation, if any. */
   protected readonly pendingDelete = signal<Dish | null>(null);
+  /** Calendar days the dish waiting for the delete confirmation is planned on. */
+  protected readonly plannedDays = signal(0);
+  /** Last failure reading or changing the calendar while deleting a dish; cleared on the next attempt. */
+  protected readonly planningError = signal<string | null>(null);
   /** True while the dish is being saved; the submit button is disabled meanwhile. */
   protected readonly saving = signal(false);
   /** True after trying to save a dish without lines, until one is added. */
@@ -105,6 +121,11 @@ export class DishesPage {
   });
   /** The line being prepared in the "Añadir ingrediente" editor; not part of the dish until added. */
   protected readonly newLine = lineForm();
+
+  protected readonly plannedWarning = computed(() => {
+    const days = this.plannedDays();
+    return days > 0 ? plannedWarning(days) : null;
+  });
 
   protected readonly formTitle = computed(() => {
     const dish = this.editing();
@@ -216,12 +237,36 @@ export class DishesPage {
     }
   }
 
-  protected askDelete(dish: Dish): void {
+  /** Reads where the dish is planned, so the confirmation can warn about it, then asks. */
+  protected async askDelete(dish: Dish): Promise<void> {
+    this.planningError.set(null);
+    let days: number;
+    try {
+      days = await this.planning.plannedDaysCount(dish.id);
+    } catch (cause) {
+      this.planningError.set(`No se pudo consultar el calendario: ${failureDetail(cause)}`);
+      this.changeDetector.markForCheck();
+      return;
+    }
+    this.plannedDays.set(days);
     this.pendingDelete.set(dish);
-    this.confirmDialog().nativeElement.showModal();
+    const dialog = this.confirmDialog().nativeElement;
+    if (!dialog.open) dialog.showModal();
+    this.changeDetector.markForCheck();
   }
 
+  /** Removes a planned dish from the calendar first, so no planned day points to a deleted dish. */
   protected async confirmDelete(dish: Dish): Promise<void> {
+    if (this.plannedDays() > 0) {
+      try {
+        await this.planning.unplan(dish.id);
+      } catch (cause) {
+        this.planningError.set(`No se pudo quitar el plato del calendario: ${failureDetail(cause)}`);
+        this.closeDeleteDialog();
+        this.changeDetector.markForCheck();
+        return;
+      }
+    }
     const removed = await this.dishes.remove(dish.id);
     if (removed && this.editing()?.id === dish.id) this.startNew();
     this.closeDeleteDialog();
@@ -231,6 +276,7 @@ export class DishesPage {
   /** Also runs when the dialog is dismissed with Escape, through its `close` event. */
   protected closeDeleteDialog(): void {
     this.pendingDelete.set(null);
+    this.plannedDays.set(0);
     const dialog = this.confirmDialog().nativeElement;
     if (dialog.open) dialog.close();
   }

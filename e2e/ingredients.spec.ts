@@ -19,17 +19,17 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('Todavía no hay ingredientes.')).toBeVisible();
 });
 
-test('navigates between home and ingredients marking the active link', async ({ page }) => {
+test('navigates between calendar and ingredients marking the active link', async ({ page }) => {
   const nav = page.getByRole('navigation');
 
   await expect(page).toHaveURL(/\/ingredientes$/);
   await expect(nav.getByRole('link', { name: 'Ingredientes' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
+  await expect(nav.getByRole('link', { name: 'Calendario' })).not.toHaveAttribute('aria-current');
 
-  await nav.getByRole('link', { name: 'Inicio' }).click();
+  await nav.getByRole('link', { name: 'Calendario' }).click();
 
   await expect(page.getByTestId('storage-engine')).toHaveText('browser');
-  await expect(nav.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'Calendario' })).toHaveAttribute('aria-current', 'page');
   await expect(nav.getByRole('link', { name: 'Ingredientes' })).not.toHaveAttribute('aria-current');
 });
 

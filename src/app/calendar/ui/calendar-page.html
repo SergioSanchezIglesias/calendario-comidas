@@ -1,0 +1,84 @@
+<main class="calendar">
+  <section class="calendar__month">
+    <header class="calendar__header">
+      <h1>{{ planner.label() }}</h1>
+      <div class="calendar__nav">
+        <button
+          type="button"
+          class="btn--icon"
+          aria-label="Mes anterior"
+          (click)="showPreviousMonth()"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" /></svg>
+        </button>
+        <button type="button" (click)="showToday()">Hoy</button>
+        <button
+          type="button"
+          class="btn--icon"
+          aria-label="Mes siguiente"
+          (click)="showNextMonth()"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5" /></svg>
+        </button>
+      </div>
+    </header>
+
+    @if (planner.error(); as error) {
+      <p class="alert" role="alert" data-testid="calendar-error">{{ error }}</p>
+    }
+    @if (dishes.error(); as error) {
+      <p class="alert" role="alert" data-testid="dishes-error">{{ error }}</p>
+    }
+
+    <app-month-grid
+      [appMealDragDrop]="dishList"
+      [dishSourceContent]="panelDishes()"
+      [weeks]="planner.weeks()"
+      [mealsByDate]="planner.mealsByDate()"
+      [dishes]="dishesById()"
+      [today]="planner.today()"
+      (mealDropped)="onDrop($event)"
+      (mealRemoved)="onRemove($event)"
+    />
+  </section>
+
+  <aside class="calendar__panel card" aria-label="Platos">
+    <h2>Platos</h2>
+    <p class="calendar__hint">Arrastra un plato a un día del calendario.</p>
+    <input
+      type="search"
+      class="calendar__search"
+      aria-label="Buscar plato"
+      placeholder="Buscar plato"
+      autocomplete="off"
+      [value]="search()"
+      (input)="onSearch($event)"
+    />
+    <ul #dishList class="calendar__dishes">
+      @for (dish of panelDishes(); track dish.id) {
+        <li
+          class="chip chip--{{ dish.color }}"
+          data-testid="dish-chip"
+          [attr.data-dish-id]="dish.id"
+          [attr.title]="dish.name"
+        >
+          <svg class="calendar__grip" viewBox="0 0 8 12" aria-hidden="true">
+            <path d="M2 2h.01M6 2h.01M2 6h.01M6 6h.01M2 10h.01M6 10h.01" />
+          </svg>
+          <span class="chip__name">{{ dish.name }}</span>
+        </li>
+      }
+    </ul>
+    @if (ready()) {
+      @if (dishes.dishes().length === 0) {
+        <p class="calendar__empty" data-testid="calendar-no-dishes">
+          Todavía no hay platos. <a routerLink="/platos">Crea el primero</a>
+        </p>
+      } @else if (panelDishes().length === 0) {
+        <p class="calendar__empty" data-testid="calendar-no-matches">
+          Ningún plato coincide con la búsqueda.
+        </p>
+      }
+    }
+  </aside>
+</main>

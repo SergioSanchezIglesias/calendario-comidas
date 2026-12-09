@@ -8,8 +8,10 @@ import { InMemoryIngredientRepository } from '../../ingredients/testing/in-memor
 import { DishCatalog } from '../application/dish-catalog';
 import { DishIngredientUsage } from '../application/dish-ingredient-usage';
 import { Dish } from '../domain/dish';
+import { DishPlanning } from '../domain/dish-planning';
 import { DishRepository } from '../domain/dish.repository';
 import { InMemoryDishRepository } from '../testing/in-memory-dish.repository';
+import { StubDishPlanning } from '../testing/stub-dish-planning';
 import { DishesPage } from './dishes-page';
 
 const RICE: Ingredient = { id: 'rice', name: 'Arroz', unitType: 'mass' };
@@ -36,6 +38,7 @@ class PageDriver {
     private readonly fixture: ComponentFixture<DishesPage>,
     readonly repository: InMemoryDishRepository,
     readonly ingredients: InMemoryIngredientRepository,
+    readonly planning: StubDishPlanning,
   ) {}
 
   get root(): HTMLElement {
@@ -157,9 +160,11 @@ class PageDriver {
 async function renderPage(
   dishes: readonly Dish[] = [],
   ingredients: readonly Ingredient[] = [RICE, MILK, TOMATO],
+  plannedDays: Record<string, number> = {},
 ): Promise<PageDriver> {
   const repository = new InMemoryDishRepository(dishes);
   const ingredientRepository = new InMemoryIngredientRepository(ingredients);
+  const planning = new StubDishPlanning(plannedDays);
   TestBed.configureTestingModule({
     imports: [DishesPage],
     providers: [
@@ -169,9 +174,15 @@ async function renderPage(
       { provide: DishRepository, useValue: repository },
       { provide: IngredientRepository, useValue: ingredientRepository },
       { provide: IngredientUsage, useClass: DishIngredientUsage },
+      { provide: DishPlanning, useValue: planning },
     ],
   });
-  const page = new PageDriver(TestBed.createComponent(DishesPage), repository, ingredientRepository);
+  const page = new PageDriver(
+    TestBed.createComponent(DishesPage),
+    repository,
+    ingredientRepository,
+    planning,
+  );
   await page.settle();
   return page;
 }
@@ -528,6 +539,136 @@ describe('DishesPage', () => {
 
       expect(page.form()?.getAttribute('aria-label')).toBe('Nuevo plato');
       expect(page.lines()).toEqual([]);
+    });
+  });
+
+  describe('delete planned dish', () => {
+    it('shows no warning and does not unplan a dish without planned days', async () => {
+      const page = await renderPage([PAELLA, FLAN], undefined, { flan: 2 });
+
+      await page.click('Eliminar', page.row('Paella'));
+
+      expect(page.dialog().open).toBe(true);
+      expect(page.text('dish-planned-warning')).toBeNull();
+      await page.click('Eliminar', page.dialog());
+
+      expect(page.planning.unplanned).toEqual([]);
+      expect(page.repository.stored()).toEqual([FLAN]);
+      expect(page.rowTexts()).toEqual(['Flan | Leche 0,5 l']);
+    });
+
+    it('warns that a dish planned on 1 day will be removed from it', async () => {
+      const page = await renderPage([PAELLA], undefined, { paella: 1 });
+
+      await page.click('Eliminar', page.row('Paella'));
+
+      expect(page.dialog().open).toBe(true);
+      expect(page.dialog().querySelector('p')?.textContent?.trim()).toBe('¿Eliminar el plato «Paella»?');
+      expect(page.text('dish-planned-warning', page.dialog())).toBe(
+        'Está en 1 día del calendario y se quitará de ellos.',
+      );
+    });
+
+    it('warns that a dish planned on 3 days will be removed from them', async () => {
+      const page = await renderPage([PAELLA], undefined, { paella: 3 });
+
+      await page.click('Eliminar', page.row('Paella'));
+
+      expect(page.text('dish-planned-warning', page.dialog())).toBe(
+        'Está en 3 días del calendario y se quitará de ellos.',
+      );
+    });
+
+    it('unplans the dish first and then deletes it when confirmed', async () => {
+      const page = await renderPage([PAELLA, FLAN], undefined, { paella: 3 });
+      const order: string[] = [];
+      const unplan = page.planning.unplan.bind(page.planning);
+      vi.spyOn(page.planning, 'unplan').mockImplementation(async (id) => {
+        order.push(`unplan ${id}`);
+        await unplan(id);
+      });
+      const remove = page.repository.delete.bind(page.repository);
+      vi.spyOn(page.repository, 'delete').mockImplementation(async (id) => {
+        order.push(`delete ${id}`);
+        await remove(id);
+      });
+
+      await page.click('Eliminar', page.row('Paella'));
+      await page.click('Eliminar', page.dialog());
+
+      expect(order).toEqual(['unplan paella', 'delete paella']);
+      expect(page.planning.unplanned).toEqual(['paella']);
+      expect(page.repository.stored()).toEqual([FLAN]);
+      expect(page.rowTexts()).toEqual(['Flan | Leche 0,5 l']);
+      expect(page.dialog().open).toBe(false);
+    });
+
+    it('keeps the dish and its planning when the confirmation is cancelled', async () => {
+      const page = await renderPage([PAELLA], undefined, { paella: 2 });
+
+      await page.click('Eliminar', page.row('Paella'));
+      await page.click('Cancelar', page.dialog());
+
+      expect(page.dialog().open).toBe(false);
+      expect(page.planning.unplanned).toEqual([]);
+      expect(await page.planning.plannedDaysCount('paella')).toBe(2);
+      expect(page.repository.stored()).toEqual([PAELLA]);
+    });
+
+    it('shows the repository error and keeps the dish when its delete fails after unplanning', async () => {
+      const page = await renderPage([PAELLA], undefined, { paella: 2 });
+
+      await page.click('Eliminar', page.row('Paella'));
+      page.repository.failure = new Error('disk full');
+      await page.click('Eliminar', page.dialog());
+
+      expect(page.text('dishes-error')).toBe('No se pudo eliminar el plato: disk full');
+      expect(page.rowTexts()).toEqual(['Paella | Arroz 200 g · Tomate 2 ud.']);
+      expect(page.planning.unplanned).toEqual(['paella']);
+      expect(page.text('dish-planning-error')).toBeNull();
+    });
+
+    it('shows the calendar error, without opening the dialog, when the planned days cannot be read', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const page = await renderPage([PAELLA], undefined, { paella: 2 });
+      page.planning.failure = new Error('db locked');
+
+      await page.click('Eliminar', page.row('Paella'));
+
+      expect(page.text('dish-planning-error')).toBe('No se pudo consultar el calendario: db locked');
+      expect(page.root.querySelector('[data-testid="dish-planning-error"]')?.getAttribute('role')).toBe(
+        'alert',
+      );
+      expect(page.dialog().open).toBe(false);
+      expect(page.repository.stored()).toEqual([PAELLA]);
+      expect(consoleError).not.toHaveBeenCalled();
+
+      page.planning.failure = null;
+      await page.click('Eliminar', page.row('Paella'));
+
+      expect(page.text('dish-planning-error')).toBeNull();
+      expect(page.dialog().open).toBe(true);
+      consoleError.mockRestore();
+    });
+
+    it('shows the calendar error and keeps the dish when it cannot be unplanned', async () => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const page = await renderPage([PAELLA], undefined, { paella: 2 });
+
+      await page.click('Eliminar', page.row('Paella'));
+      page.planning.failure = new Error('db locked');
+      await page.click('Eliminar', page.dialog());
+
+      expect(page.text('dish-planning-error')).toBe(
+        'No se pudo quitar el plato del calendario: db locked',
+      );
+      expect(page.dialog().open).toBe(false);
+      expect(page.planning.unplanned).toEqual([]);
+      expect(page.repository.stored()).toEqual([PAELLA]);
+      expect(page.rowTexts()).toEqual(['Paella | Arroz 200 g · Tomate 2 ud.']);
+      expect(page.text('dishes-error')).toBeNull();
+      expect(consoleError).not.toHaveBeenCalled();
+      consoleError.mockRestore();
     });
   });
 
