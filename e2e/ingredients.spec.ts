@@ -54,6 +54,17 @@ test('rejects "azucar" after "Azúcar" as a duplicate', async ({ page }) => {
   await expect(rows(page)).toContainText('Azúcar');
 });
 
+test('accepts "Pina" after "Piña", because "ñ" is a letter of its own', async ({ page }) => {
+  await addIngredient(page, 'Piña');
+  await expect(rows(page)).toHaveCount(1);
+  await addIngredient(page, 'Pina');
+
+  await expect(rows(page)).toHaveCount(2);
+  await expect(row(page, 'Piña')).toHaveCount(1);
+  await expect(row(page, 'Pina')).toHaveCount(1);
+  await expect(page.getByText('Ya existe un ingrediente con ese nombre.')).toHaveCount(0);
+});
+
 test('a double click on "Añadir" creates one ingredient and shows no validation message', async ({
   page,
 }) => {

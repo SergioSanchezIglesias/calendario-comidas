@@ -108,6 +108,28 @@ describe('DishCatalog', () => {
     expect(names(catalog)).toEqual(['Paella']);
   });
 
+  it('treats "ñ" and "n" as different letters, so "Pina" can be created next to "Piña"', async () => {
+    const pineapple: Dish = { id: 'pineapple', name: 'Piña', ingredients: [RICE_200_G] };
+    const repository = new InMemoryDishRepository([pineapple]);
+    const catalog = await catalogWith(repository);
+
+    await expect(catalog.create('Pina', [RICE_200_G])).resolves.toBe(true);
+
+    expect(names(catalog)).toEqual(['Pina', 'Piña']);
+    expect(repository.stored().map((dish) => dish.name).sort()).toEqual(['Pina', 'Piña']);
+  });
+
+  it('still rejects "PIÑA" as a duplicate of "Piña" and stores nothing', async () => {
+    const pineapple: Dish = { id: 'pineapple', name: 'Piña', ingredients: [RICE_200_G] };
+    const repository = new InMemoryDishRepository([pineapple]);
+    const catalog = await catalogWith(repository);
+
+    await expect(catalog.create('PIÑA', [RICE_200_G])).rejects.toBeInstanceOf(DuplicateDishNameError);
+
+    expect(repository.stored()).toEqual([pineapple]);
+    expect(names(catalog)).toEqual(['Piña']);
+  });
+
   it('rejects a duplicate name on update and keeps the stored dish', async () => {
     const repository = new InMemoryDishRepository([PAELLA, FLAN]);
     const catalog = await catalogWith(repository);
