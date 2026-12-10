@@ -7,9 +7,11 @@ Branch: `feat/f6-release` · Delivery: ask-on-risk · Runners: Vitest (unit), Pl
 - S2 — Workflow (decision, user: "Si, el Actions me gusta" / "Me encaja, dame el prompt de F6"): `.github/workflows/release.yml`, triggered only manually (`workflow_dispatch`), matrix `macos-latest` (Apple Silicon, `--bundles app,dmg`) and `windows-latest` (`--bundles nsis`), standard GitHub-hosted runners only, built with `tauri-apps/tauri-action`, uploading the installers to a **draft** GitHub Release tagged `v<version>` (version from `tauri.conf.json`). No workflow artifacts (`actions/upload-artifact`), no larger runners, no secrets beyond `GITHUB_TOKEN`.
 - S3 — Unsigned builds: no paid certificates. macOS uses ad-hoc signing (`bundle.macOS.signingIdentity: "-"`, Tauri docs `distribute/Sign/macos.mdx`); Windows stays unsigned (SmartScreen warning accepted).
 - S4 — Docs: README section on downloading/installing (Gatekeeper "Open Anyway", SmartScreen "More info → Run anyway", each install has its own local database) and on publishing a release (bump the version, run the workflow, publish the draft).
+- S5 — Workflow hardening (review R1-001/R1-002, user: "Sí, dame el mini-prompt"): every action in `release.yml` pinned to a full 40-char commit SHA with the tag it resolves to in a trailing comment (e.g. `uses: owner/action@<sha> # v2.3.4`); `actions/checkout` with `persist-credentials: false`. Behavior of the workflow otherwise unchanged.
 
 ## Tasks
-- T1 — S1-S4 · route: external agent · status: done (see L4-L6)
+- T1 — S1-S4 · route: external agent · status: done (see L4-L6) · commit fb2cf8e
+- T2 — S5 · route: external agent · status: done (see L9)
 
 ## Log
 - L1 (2026-12-10, user): "Vale, me gusta esa idea. Una duda antes, ¿se puede hacer el .exe para Windows también?" → "Si, el Actions me gusta. ¿Pero eso no me generará ningún gasto no?" → "Me encaja, dame el prompt de F6".
@@ -19,3 +21,5 @@ Branch: `feat/f6-release` · Delivery: ask-on-risk · Runners: Vitest (unit), Pl
 - L5: Parent functional check — production build served with the same CSP (plus the inline script hash) and `report-uri`: e2e 36/36, 0 violations; negative control (injected remote script) is reported (`script-src-elem`), so the detector works. `CI=true npm run tauri build -- --debug --bundles app` OK; `codesign -dv` → `Signature=adhoc`, flags adhoc,runtime. Not yet covered: IPC/SQLite under the CSP in the real WKWebView (user manual pass on the debug app) and the first workflow run (Windows build, node-version 26).
 - L6 (2026-12-10, user): "La consola está limpia, todo funciona" — manual pass on the debug app (IPC/SQLite under the CSP in WKWebView) OK. Approved.
 - L7: RDD — assessment escalated with item 2 (high, review_due); user granted consent; lens review-risk approved with advisories: R1-001 (WARNING) third-party actions pinned to mutable refs while GITHUB_TOKEN has contents: write → pin to commit SHAs; R1-002 (SUGGESTION) checkout persists the write token during `npm ci` → `persist-credentials: false`; R1-003 (SUGGESTION) residual inline-style surface from `unsafe-inline` (accepted: script-src stays locked). Acknowledged, lineage review-5954d6aadffa5981.
+- L8 (2026-12-10, user): "Sí, dame el mini-prompt" — fix R1-001/R1-002 before opening the PR (S5, T2).
+- L9: Parent review — five `uses:` pinned (checkout v7.0.1 3d3c42e5…, setup-node v6.5.0 24997072…, rust-toolchain stable branch e3de266d… with `toolchain: stable`, rust-cache v2.9.3 d1527c8f…, tauri-action v0.6.2 84b9d35b…), each re-resolved by the parent with `git ls-remote` (peeled for annotated tags): all match; `persist-credentials: false`; actionlint OK. Newer majors exist (setup-node v7, tauri-action v1): kept on the current lines as requested, follow-up. Approved.
