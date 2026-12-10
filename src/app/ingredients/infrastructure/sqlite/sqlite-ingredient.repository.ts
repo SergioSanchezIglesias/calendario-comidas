@@ -9,12 +9,15 @@ export type IngredientDatabase = Pick<Database, 'select' | 'execute'>;
 interface IngredientRow {
   id: string;
   name: string;
+  name_key: string;
   unit_type: UnitType;
 }
 
 /**
  * SQLite implementation (table `ingredients`, migration 1 in `src-tauri/src/lib.rs`).
  * `name_key` is the domain comparison key; its UNIQUE constraint backs up the duplicate check.
+ * `list()` rewrites the keys stored with an older rule of the key, so no SQL migration is needed
+ * when the rule changes (as long as the new rule only splits keys, never merges them).
  */
 export class SqliteIngredientRepository extends IngredientRepository {
   /** @param database resolved on every call, because the handle only exists after `init()`. */
@@ -24,8 +27,17 @@ export class SqliteIngredientRepository extends IngredientRepository {
 
   async list(): Promise<Ingredient[]> {
     const rows = await this.database().select<IngredientRow[]>(
-      'SELECT id, name, unit_type FROM ingredients',
+      'SELECT id, name, name_key, unit_type FROM ingredients',
     );
+    for (const row of rows) {
+      const key = ingredientNameKey(row.name);
+      if (row.name_key !== key) {
+        await this.database().execute('UPDATE ingredients SET name_key = $1 WHERE id = $2', [
+          key,
+          row.id,
+        ]);
+      }
+    }
     return rows.map((row) => ({ id: row.id, name: row.name, unitType: row.unit_type }));
   }
 

@@ -291,6 +291,16 @@ describe('CalendarPage', () => {
       expect(page.root.querySelector('[data-testid="calendar-no-dishes"]')).toBeNull();
     });
 
+    it('keeps the search lenient with "ñ": "pina" finds "Piña"', async () => {
+      const page = await renderPage({ dishes: [PAELLA, dish('pina', 'Piña asada')] });
+
+      await page.search('pina');
+      expect(page.panelNames()).toEqual(['Piña asada']);
+
+      await page.search('PIÑA');
+      expect(page.panelNames()).toEqual(['Piña asada']);
+    });
+
     it('shows the empty state with a link to /platos when there are no dishes', async () => {
       const page = await renderPage({ dishes: [] });
 

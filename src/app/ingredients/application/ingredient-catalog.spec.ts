@@ -83,6 +83,28 @@ describe('IngredientCatalog', () => {
     expect(names(catalog)).toEqual(['Azúcar']);
   });
 
+  it('treats "ñ" and "n" as different letters, so "Pina" can be created next to "Piña"', async () => {
+    const pineapple: Ingredient = { id: 'pineapple', name: 'Piña', unitType: 'unit' };
+    const repository = new InMemoryIngredientRepository([pineapple]);
+    const catalog = await catalogWith(repository);
+
+    await expect(catalog.create('Pina', 'unit')).resolves.toBe(true);
+
+    expect(names(catalog)).toEqual(['Pina', 'Piña']);
+    expect(repository.stored().map((ingredient) => ingredient.name).sort()).toEqual(['Pina', 'Piña']);
+  });
+
+  it('still rejects "PIÑA" as a duplicate of "Piña" and stores nothing', async () => {
+    const pineapple: Ingredient = { id: 'pineapple', name: 'Piña', unitType: 'unit' };
+    const repository = new InMemoryIngredientRepository([pineapple]);
+    const catalog = await catalogWith(repository);
+
+    await expect(catalog.create('PIÑA', 'unit')).rejects.toBeInstanceOf(DuplicateIngredientNameError);
+
+    expect(repository.stored()).toEqual([pineapple]);
+    expect(names(catalog)).toEqual(['Piña']);
+  });
+
   it('rejects a duplicate name on update and keeps the stored ingredient', async () => {
     const repository = new InMemoryIngredientRepository([SUGAR, MILK]);
     const catalog = await catalogWith(repository);

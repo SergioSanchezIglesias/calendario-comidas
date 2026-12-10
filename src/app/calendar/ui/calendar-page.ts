@@ -9,7 +9,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DishCatalog } from '../../dishes/application/dish-catalog';
-import { nameKey } from '../../shared/domain/names';
+import { searchKey } from '../../shared/domain/names';
 import { Printer } from '../../shared/ui/printer';
 import { MealPlanner } from '../application/meal-planner';
 import { TODAY } from '../application/today';
@@ -54,10 +54,10 @@ export class CalendarPage {
 
   /** Dishes of the panel: sorted by name, filtered by the search ignoring case and accents. */
   protected readonly panelDishes = computed(() => {
-    const wanted = nameKey(this.search());
+    const wanted = searchKey(this.search());
     return this.dishes
       .dishes()
-      .filter((dish) => nameKey(dish.name).includes(wanted))
+      .filter((dish) => searchKey(dish.name).includes(wanted))
       .map((dish) => ({ id: dish.id, name: dish.name, color: chipColor(dish.id) }));
   });
 

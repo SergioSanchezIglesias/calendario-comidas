@@ -29,8 +29,8 @@ function repositoryWith(database: FakeDatabase): SqliteIngredientRepository {
 describe('SqliteIngredientRepository', () => {
   it('maps the rows of the ingredients table to ingredients', async () => {
     const database = new FakeDatabase([
-      { id: 'sugar', name: 'Azúcar', unit_type: 'mass' },
-      { id: 'milk', name: 'Leche', unit_type: 'volume' },
+      { id: 'sugar', name: 'Azúcar', name_key: 'azucar', unit_type: 'mass' },
+      { id: 'milk', name: 'Leche', name_key: 'leche', unit_type: 'volume' },
     ]);
 
     const ingredients = await repositoryWith(database).list();
@@ -40,8 +40,44 @@ describe('SqliteIngredientRepository', () => {
       { id: 'milk', name: 'Leche', unitType: 'volume' },
     ]);
     expect(database.calls).toEqual([
-      { method: 'select', query: 'SELECT id, name, unit_type FROM ingredients', bindValues: undefined },
+      {
+        method: 'select',
+        query: 'SELECT id, name, name_key, unit_type FROM ingredients',
+        bindValues: undefined,
+      },
     ]);
+  });
+
+  it('rewrites on list only the comparison keys stored with an older rule', async () => {
+    const database = new FakeDatabase([
+      { id: 'year', name: 'Año', name_key: 'ano', unit_type: 'unit' },
+      { id: 'sugar', name: 'Azúcar', name_key: 'azucar', unit_type: 'mass' },
+    ]);
+
+    const ingredients = await repositoryWith(database).list();
+
+    expect(ingredients).toEqual([
+      { id: 'year', name: 'Año', unitType: 'unit' },
+      { id: 'sugar', name: 'Azúcar', unitType: 'mass' },
+    ]);
+    expect(database.calls.filter((call) => call.method === 'execute')).toEqual([
+      {
+        method: 'execute',
+        query: 'UPDATE ingredients SET name_key = $1 WHERE id = $2',
+        bindValues: ['año', 'year'],
+      },
+    ]);
+  });
+
+  it('writes nothing on list when every stored comparison key is current', async () => {
+    const database = new FakeDatabase([
+      { id: 'year', name: 'Año', name_key: 'año', unit_type: 'unit' },
+      { id: 'sugar', name: 'Azúcar', name_key: 'azucar', unit_type: 'mass' },
+    ]);
+
+    await repositoryWith(database).list();
+
+    expect(database.calls.filter((call) => call.method === 'execute')).toEqual([]);
   });
 
   it('inserts the name as typed together with its comparison key', async () => {

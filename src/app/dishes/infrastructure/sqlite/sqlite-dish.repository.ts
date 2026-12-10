@@ -9,6 +9,7 @@ export type DishDatabase = Pick<Database, 'select' | 'execute'>;
 interface DishRow {
   id: string;
   name: string;
+  name_key: string;
   /** JSON array of the lines of the dish. */
   ingredients: string;
 }
@@ -20,6 +21,8 @@ interface DishRow {
  * statement: the plugin runs each `execute` on a pooled connection and carries no transaction
  * between calls, so several statements would not be atomic.
  * `name_key` is the domain comparison key; its UNIQUE constraint backs up the duplicate check.
+ * `list()` rewrites the keys stored with an older rule of the key, so no SQL migration is needed
+ * when the rule changes (as long as the new rule only splits keys, never merges them).
  */
 export class SqliteDishRepository extends DishRepository {
   /** @param database resolved on every call, because the handle only exists after `init()`. */
@@ -28,7 +31,15 @@ export class SqliteDishRepository extends DishRepository {
   }
 
   async list(): Promise<Dish[]> {
-    const rows = await this.database().select<DishRow[]>('SELECT id, name, ingredients FROM dishes');
+    const rows = await this.database().select<DishRow[]>(
+      'SELECT id, name, name_key, ingredients FROM dishes',
+    );
+    for (const row of rows) {
+      const key = dishNameKey(row.name);
+      if (row.name_key !== key) {
+        await this.database().execute('UPDATE dishes SET name_key = $1 WHERE id = $2', [key, row.id]);
+      }
+    }
     return rows.map((row) => ({
       id: row.id,
       name: row.name,

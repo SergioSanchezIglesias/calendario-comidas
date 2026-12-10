@@ -1,4 +1,4 @@
-import { isSameName, nameKey, normalizeName, validateName } from './names';
+import { isSameName, nameKey, normalizeName, searchKey, validateName } from './names';
 
 describe('shared name rules', () => {
   it('trims the name and collapses inner whitespace, keeping it as typed', () => {
@@ -13,9 +13,25 @@ describe('shared name rules', () => {
     expect(nameKey('Pingüino')).toBe('pinguino');
   });
 
+  it('keeps "ñ" as a letter of its own in the comparison key', () => {
+    expect(nameKey('Año')).toBe('año');
+    expect(nameKey('AÑO')).toBe('año');
+    expect(nameKey('Ano')).toBe('ano');
+    // A decomposed "ñ" (n + U+0303) is the same letter.
+    expect(nameKey('An\u0303o')).toBe('año');
+  });
+
   it('compares names by their key', () => {
     expect(isSameName('Azúcar', ' AZUCAR ')).toBe(true);
     expect(isSameName('Azúcar', 'Sal')).toBe(false);
+    expect(isSameName('Año', 'Ano')).toBe(false);
+    expect(isSameName('Piña', 'PIÑA')).toBe(true);
+  });
+
+  it('builds a lenient search key that also folds "ñ" into "n"', () => {
+    expect(searchKey('Piña')).toBe('pina');
+    expect(searchKey(' PIÑA  Colada ')).toBe('pina colada');
+    expect(searchKey('Azúcar')).toBe('azucar');
   });
 
   it('requires a name no longer than the given maximum, measured after normalizing', () => {

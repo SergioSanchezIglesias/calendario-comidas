@@ -41,16 +41,57 @@ const PAELLA_LINES_JSON =
 describe('SqliteDishRepository', () => {
   it('maps the rows of the dishes table to dishes, parsing the JSON lines', async () => {
     const database = new FakeDatabase([
-      { id: 'paella', name: 'Paella Valenciana', ingredients: PAELLA_LINES_JSON },
-      { id: 'empty', name: 'Vacío', ingredients: '[]' },
+      {
+        id: 'paella',
+        name: 'Paella Valenciana',
+        name_key: 'paella valenciana',
+        ingredients: PAELLA_LINES_JSON,
+      },
+      { id: 'empty', name: 'Vacío', name_key: 'vacio', ingredients: '[]' },
     ]);
 
     const dishes = await repositoryWith(database).list();
 
     expect(dishes).toEqual([PAELLA, { id: 'empty', name: 'Vacío', ingredients: [] }]);
     expect(database.calls).toEqual([
-      { method: 'select', query: 'SELECT id, name, ingredients FROM dishes', bindValues: undefined },
+      {
+        method: 'select',
+        query: 'SELECT id, name, name_key, ingredients FROM dishes',
+        bindValues: undefined,
+      },
     ]);
+  });
+
+  it('rewrites on list only the comparison keys stored with an older rule', async () => {
+    const database = new FakeDatabase([
+      { id: 'year', name: 'Año', name_key: 'ano', ingredients: '[]' },
+      { id: 'empty', name: 'Vacío', name_key: 'vacio', ingredients: '[]' },
+    ]);
+
+    const dishes = await repositoryWith(database).list();
+
+    expect(dishes).toEqual([
+      { id: 'year', name: 'Año', ingredients: [] },
+      { id: 'empty', name: 'Vacío', ingredients: [] },
+    ]);
+    expect(database.calls.filter((call) => call.method === 'execute')).toEqual([
+      {
+        method: 'execute',
+        query: 'UPDATE dishes SET name_key = $1 WHERE id = $2',
+        bindValues: ['año', 'year'],
+      },
+    ]);
+  });
+
+  it('writes nothing on list when every stored comparison key is current', async () => {
+    const database = new FakeDatabase([
+      { id: 'year', name: 'Año', name_key: 'año', ingredients: '[]' },
+      { id: 'empty', name: 'Vacío', name_key: 'vacio', ingredients: '[]' },
+    ]);
+
+    await repositoryWith(database).list();
+
+    expect(database.calls.filter((call) => call.method === 'execute')).toEqual([]);
   });
 
   it('inserts the dish with its comparison key and its lines as JSON, in one statement', async () => {

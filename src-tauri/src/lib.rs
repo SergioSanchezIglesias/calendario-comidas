@@ -9,7 +9,7 @@ fn migrations() -> Vec<Migration> {
   vec![Migration {
     version: 1,
     description: "create_ingredients",
-    // `name_key` is the comparison key built by the frontend (lower-cased, without accents).
+    // `name_key` is the comparison key built by the frontend (lower-cased, without accents, keeping "ñ").
     sql: "CREATE TABLE ingredients (
         id TEXT PRIMARY KEY NOT NULL,
         name TEXT NOT NULL,
