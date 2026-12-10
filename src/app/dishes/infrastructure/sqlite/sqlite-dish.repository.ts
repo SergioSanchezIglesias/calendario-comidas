@@ -23,6 +23,8 @@ interface DishRow {
  * `name_key` is the domain comparison key; its UNIQUE constraint backs up the duplicate check.
  * `list()` rewrites the keys stored with an older rule of the key, so no SQL migration is needed
  * when the rule changes (as long as the new rule only splits keys, never merges them).
+ * The rewrite is best effort: a failed write is only warned about, so it never fails the read, and
+ * the key is rewritten by a later `list()`.
  */
 export class SqliteDishRepository extends DishRepository {
   /** @param database resolved on every call, because the handle only exists after `init()`. */
@@ -36,8 +38,11 @@ export class SqliteDishRepository extends DishRepository {
     );
     for (const row of rows) {
       const key = dishNameKey(row.name);
-      if (row.name_key !== key) {
+      if (row.name_key === key) continue;
+      try {
         await this.database().execute('UPDATE dishes SET name_key = $1 WHERE id = $2', [key, row.id]);
+      } catch (cause) {
+        console.warn(`Could not rewrite name_key of dishes row ${row.id}`, cause);
       }
     }
     return rows.map((row) => ({
